@@ -43,6 +43,11 @@
       "description": "Skill herdr-vues et commande vue : secrets et collages saisis dans un pane nano, textes longs lus dans nano confortable, logs et commandes longues montrés dans une vue nommée, au lieu du chat ; questions à trancher posées par une session dans un onglet herdr (tab-question)."
     },
     {
+      "name": "herdr-sons",
+      "source": "./herdr_sons",
+      "description": "Poste de travail seulement : le son de notification de herdr change à chaque fois, pioché au hasard dans une bibliothèque de clochettes (Noël ou blues)."
+    },
+    {
       "name": "markitdown",
       "source": "./markitdown",
       "description": "Skill markitdown : tout document non-markdown passe par un aiguillage ; source de contenu, il est converti en Markdown avant lecture (PDF, Word, Excel, PowerPoint, Outlook, HTML, EPUB…)."

@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+# herdr-son-aleatoire - change le son de notification de herdr apres chaque
+# lecture, en piochant au hasard dans ~/.config/herdr/sounds/bibliotheque/.
+#
+# herdr lit un seul fichier (ui.sound.path = sounds/notification.mp3). Ce
+# demon le remplace par un autre son de la bibliotheque :
+#   - des que herdr vient de jouer (inotify : notification.mp3 ouvert, ou un
+#     fichier temporaire herdr-sound-* cree dans le repertoire temporaire) ;
+#   - a defaut, toutes les ROTATION_S secondes.
+# Apres chaque remplacement il demande a herdr de relire sa config
+# (`herdr server reload-config`), au cas ou herdr garde le son en memoire.
+#
+# Pose par l'install.sh du plugin herdr-sons (marketplace remia-tooling) et
+# lance par ~/.config/systemd/user/herdr-son-aleatoire.service.
+# Journal : journalctl --user -u herdr-son-aleatoire
+import ctypes
+import os
+import random
+import select
+import shutil
+import struct
+import subprocess
+import tempfile
+import sys
+import time
+
+VERSION = "1.0.0"
+SONS = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                    "herdr", "sounds")
+BIBLIOTHEQUE = os.path.join(SONS, "bibliotheque")
+CIBLE = "notification.mp3"
+ROTATION_S = 600      # sans lecture detectee, on change quand meme
+APRES_LECTURE_S = 3   # laisse le lecteur finir avant de remplacer
+SILENCE_S = 2         # ignore l'echo de notre propre remplacement
+
+IN_OPEN, IN_CREATE = 0x20, 0x100
+
+
+def choisir(precedent):
+    sons = sorted(f for f in os.listdir(BIBLIOTHEQUE) if f.endswith(".mp3"))
+    if not sons:
+        return None
+    autres = [s for s in sons if s != precedent] or sons
+    return random.choice(autres)
+
+
+def remplacer(nom):
+    tmp = os.path.join(SONS, ".notification.tmp")
+    shutil.copyfile(os.path.join(BIBLIOTHEQUE, nom), tmp)
+    os.replace(tmp, os.path.join(SONS, CIBLE))
+    herdr = shutil.which("herdr") or os.path.expanduser("~/.local/bin/herdr")
+    try:
+        subprocess.run([herdr, "server", "reload-config"], timeout=10,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        pass  # pas de serveur herdr : le fichier est pret pour le prochain
+    print("son suivant : " + nom, flush=True)
+
+
+def vider(fd, duree):
+    fin = time.monotonic() + duree
+    while True:
+        reste = fin - time.monotonic()
+        if reste <= 0 or not select.select([fd], [], [], reste)[0]:
+            return
+        os.read(fd, 65536)
+
+
+def lecture_detectee(data, wd_sons):
+    pos = 0
+    while pos + 16 <= len(data):
+        wd, mask, _, taille = struct.unpack_from("iIII", data, pos)
+        nom = data[pos + 16:pos + 16 + taille].split(b"\0", 1)[0].decode(errors="replace")
+        pos += 16 + taille
+        if wd == wd_sons and nom == CIBLE and mask & IN_OPEN:
+            return True
+        if wd != wd_sons and nom.startswith("herdr-sound-") and mask & IN_CREATE:
+            return True
+    return False
+
+
+def main():
+    if "--version" in sys.argv:
+        print("herdr-son-aleatoire " + VERSION)
+        return
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    fd = libc.inotify_init1(os.O_CLOEXEC)
+    if fd < 0:
+        raise OSError(ctypes.get_errno(), "inotify_init1")
+    wd_sons = libc.inotify_add_watch(fd, SONS.encode(), IN_OPEN)
+    libc.inotify_add_watch(fd, tempfile.gettempdir().encode(), IN_CREATE)
+    if wd_sons < 0:
+        raise OSError(ctypes.get_errno(), "inotify_add_watch " + SONS)
+
+    courant = choisir(None)
+    if courant is None:
+        raise SystemExit("bibliotheque vide : " + BIBLIOTHEQUE)
+    remplacer(courant)
+    vider(fd, SILENCE_S)
+
+    while True:
+        pret = select.select([fd], [], [], ROTATION_S)[0]
+        if pret:
+            if not lecture_detectee(os.read(fd, 65536), wd_sons):
+                continue
+            time.sleep(APRES_LECTURE_S)
+        suivant = choisir(courant)
+        if suivant:
+            courant = suivant
+            remplacer(courant)
+        vider(fd, SILENCE_S)
+
+
+if __name__ == "__main__":
+    main()
