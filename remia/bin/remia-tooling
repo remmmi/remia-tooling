@@ -29,7 +29,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 MARKET = "remia-tooling"
 HOME = os.path.expanduser("~")
 CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
@@ -103,18 +103,24 @@ def auto_update():
     return known_marketplace().get("autoUpdate")
 
 
+SESSIONS_GRAPHIQUES = ("x11", "wayland", "mir")
+
+
 def poste_de_travail():
     """True si l'utilisateur a une session graphique (x11, wayland) : un laptop ou un desktop, pas un VPS.
     REMIA_POSTE=1|0 force la réponse (autotest)."""
     forced = os.environ.get("REMIA_POSTE")
     if forced in ("0", "1"):
         return forced == "1"
+    def loginctl(*args):
+        r = subprocess.run(["loginctl", *args, "--value"], capture_output=True, text=True, timeout=3)
+        return r.stdout.strip() if r.returncode == 0 else ""
     try:
-        r = subprocess.run(["loginctl", "show-user", getpass.getuser(), "-p", "Display", "--value"],
-                           capture_output=True, text=True, timeout=3)
+        # « Display » existe aussi sur un VPS (la session SSH, de type tty) : c'est le type qui tranche
+        session = loginctl("show-user", getpass.getuser(), "-p", "Display")
+        return bool(session) and loginctl("show-session", session, "-p", "Type") in SESSIONS_GRAPHIQUES
     except Exception:
         return False
-    return r.returncode == 0 and bool(r.stdout.strip())
 
 
 def catalog(root):

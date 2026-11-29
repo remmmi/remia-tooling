@@ -7,7 +7,7 @@ description: >
   Déclenche sur toute mention de remia-tooling ou "remia", "mes tools", "mes outils du dépôt",
   "qu'est-ce qui est à jour", "installe <outil du dépôt>", "mets à jour mes outils", "migre cette
   machine", et sur un message [remia-tooling] injecté par un hook.
-version: 1.1.1
+version: 1.1.2
 ---
 
 # remia-tooling

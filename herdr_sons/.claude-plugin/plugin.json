@@ -1,6 +1,6 @@
 {
   "name": "herdr-sons",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Poste de travail seulement : le son de notification de herdr change à chaque fois, pioché au hasard dans une bibliothèque de clochettes (Noël ou blues). Linux, systemd utilisateur, herdr >= 0.9.",
   "author": { "name": "remmmi" },
   "dependencies": ["remia"],

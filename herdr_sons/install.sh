@@ -41,7 +41,10 @@ case "$LIB" in ""|*[!A-Za-z0-9_-]*) echo "--bibliotheque : lettres, chiffres, - 
 poste_de_travail() {
   case "${HERDR_SONS_POSTE:-}" in 1) return 0 ;; 0) return 1 ;; esac
   command -v loginctl >/dev/null || return 1
-  [ -n "$(loginctl show-user "$(id -un)" -p Display --value 2>/dev/null)" ]
+  # « Display » existe aussi sur un VPS (la session SSH, de type tty) : c'est le type qui tranche
+  local session; session=$(loginctl show-user "$(id -un)" -p Display --value 2>/dev/null)
+  [ -n "$session" ] || return 1
+  case "$(loginctl show-session "$session" -p Type --value 2>/dev/null)" in x11|wayland|mir) return 0 ;; *) return 1 ;; esac
 }
 # systemd utilisateur joignable : « running » ou « degraded » (une unité en échec rend « degraded », rc 1)
 user_systemd_ok() { case "$(systemctl --user is-system-running 2>/dev/null)" in running|degraded) return 0 ;; *) return 1 ;; esac; }

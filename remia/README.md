@@ -63,6 +63,7 @@ montées ensemble (`tests/check.sh` le vérifie).
 
 | Version | Changements |
 |---|---|
+| 1.1.2 | Poste de travail : c'est le type de la session `Display` qui tranche (`x11`, `wayland`, `mir`). Un VPS joint en SSH a lui aussi une session `Display`, de type `tty`, et se voyait proposer `herdr-sons`. |
 | 1.1.1 | Plugins réservés aux postes de travail (`herdr-sons`) : sur une machine sans session graphique (`loginctl show-user`, propriété `Display` vide), `status` les dit « sans objet » et le hook de démarrage ne les propose pas. La commande d'installation de `herdr-sons` porte le réglage `bibliotheque`. |
 | 1.1.0 | Mise à jour automatique : le hook de démarrage lance `remia-tooling maj` en arrière-plan (plugins installés en retard, skill voxtunnel, paquet `voxtunnel-server` si `sudo -n` passe) et annonce en une ligne les versions changées depuis la session précédente (`~/.config/remia-tooling/versions-vues.json`). Un plugin accepté puis désinstallé ou désactivé est signalé une fois, pour confirmation (`decide … non`). |
 | 1.0.3 | Plugin `herdr-vues` connu de `status` et de `migrate` : l'ancien skill `~/.claude/skills/herdr-montrer/` est signalé et mis de côté. |

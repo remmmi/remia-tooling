@@ -13,6 +13,11 @@ bibliothèque active. Deux bibliothèques viennent avec le plugin, des clochette
 tourne le client herdr. Sur un VPS, l'`install.sh` constate l'absence de session graphique et ne pose
 rien ; `remia-tooling` ne propose pas le plugin sur ces machines.
 
+**VPS suivis par `herdr --remote`** : rien à y installer. Le son d'une notification venue du VPS est joué
+par le client herdr du poste, avec le `config.toml` du poste ; la section `[ui.sound]` du VPS ne sert pas.
+Le client lit ce réglage à son lancement : un `herdr --remote` ouvert avant la mise en place garde l'ancien
+son jusqu'à ce qu'on le relance.
+
 ## Installer
 
 ```bash
@@ -73,4 +78,5 @@ montées ensemble (`tests/check.sh` le vérifie).
 
 | Version | Changements |
 |---|---|
+| 1.0.1 | Poste de travail : c'est le type de la session `Display` qui tranche (`x11`, `wayland`, `mir`) ; la session SSH d'un VPS, de type `tty`, ne compte plus. Cas `herdr --remote` documenté. |
 | 1.0.0 | Première version : bibliothèques `noel` et `blues`, démon de pioche, mise en place réservée aux postes de travail. |
