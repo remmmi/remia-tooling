@@ -97,6 +97,23 @@ check "mention : prompt qui parle de remia-tooling → rappel" "hk UserPromptSub
 check "mention : pas de répétition dans la session" "[ -z \"\$(hk UserPromptSubmit s2 'remia-tooling encore')\" ]"
 check "mention : prompt sans rapport → silence"   "[ -z \"\$(hk UserPromptSubmit s3 'bonjour')\" ]"
 check "hook : stdin invalide → rc 0, silence"     "[ -z \"\$(echo pasjson | '$R' hook)\" ]"
+# plugin réservé aux postes de travail : sans objet sur un VPS, proposé sur un poste
+mkdir -p "$M/herdr-sons/.claude-plugin"; printf '{"name": "herdr-sons", "version": "1.0.0"}\n' > "$M/herdr-sons/.claude-plugin/plugin.json"
+python3 - "$M/.claude-plugin/marketplace.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+m["plugins"].append({"name": "herdr-sons", "source": "./herdr-sons", "description": "sons du poste"})
+json.dump(m, open(sys.argv[1], "w"))
+PY
+export REMIA_POSTE=0
+check "VPS : plugin de poste « sans objet », jamais proposé" "st \"r['herdr-sons']['state']=='sans objet'\" && [ -z \"\$(hk SessionStart)\" ]"
+check "VPS : status dit pourquoi"                 "'$R' status | grep -q 'herdr-sons.*sans objet.*poste de travail seulement'"
+export REMIA_POSTE=1
+check "poste : plugin de poste proposé, réglage explicite" "st \"r['herdr-sons']['state']=='non installé' and r['herdr-sons']['install'].endswith('--config bibliotheque=noel')\" && hk SessionStart | grep -q 'herdr-sons (sons du poste)'"
+mkdir -p "$HOME/.config/herdr/sounds/bibliotheque-blues"; ln -s bibliotheque-blues "$HOME/.config/herdr/sounds/bibliotheque"
+check "poste : la bibliothèque déjà active est reprise dans la commande" "st \"r['herdr-sons']['install'].endswith('--config bibliotheque=blues')\""
+"$R" decide herdr-sons non >/dev/null; unset REMIA_POSTE
+
 # marketplace absente : le script est copié hors de tout clone, pour qu'il ne retombe pas sur ce dépôt
 rm -rf "$M"; unset REMIA_MARKETPLACE_DIR; mkdir -p "$T/seul/a/bin"; cp "$R" "$T/seul/a/bin/"; R="$T/seul/a/bin/remia-tooling"
 for p in usec simple rename-herdr markitdown; do "$R" decide "$p" oubli >/dev/null; done

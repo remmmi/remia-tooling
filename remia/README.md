@@ -5,6 +5,8 @@ ajoute ce que `/plugin` ne fait pas :
 
 - **proposer** au démarrage de session les plugins du dépôt jamais proposés sur cette machine, et
   **mémoriser** les oui/non pour ne pas redemander ;
+- **ne pas proposer sur un VPS** un plugin réservé aux postes de travail (`herdr-sons`) : sans session
+  graphique, il est « sans objet » ;
 - **signaler** les installations d'avant les plugins (faites à la main par `install.sh`) et les migrer ;
 - **mettre à jour** seul les plugins déjà installés (et le paquet `voxtunnel-server`), puis l'annoncer
   en une ligne au démarrage suivant ;
@@ -61,6 +63,7 @@ montées ensemble (`tests/check.sh` le vérifie).
 
 | Version | Changements |
 |---|---|
+| 1.1.1 | Plugins réservés aux postes de travail (`herdr-sons`) : sur une machine sans session graphique (`loginctl show-user`, propriété `Display` vide), `status` les dit « sans objet » et le hook de démarrage ne les propose pas. La commande d'installation de `herdr-sons` porte le réglage `bibliotheque`. |
 | 1.1.0 | Mise à jour automatique : le hook de démarrage lance `remia-tooling maj` en arrière-plan (plugins installés en retard, skill voxtunnel, paquet `voxtunnel-server` si `sudo -n` passe) et annonce en une ligne les versions changées depuis la session précédente (`~/.config/remia-tooling/versions-vues.json`). Un plugin accepté puis désinstallé ou désactivé est signalé une fois, pour confirmation (`decide … non`). |
 | 1.0.3 | Plugin `herdr-vues` connu de `status` et de `migrate` : l'ancien skill `~/.claude/skills/herdr-montrer/` est signalé et mis de côté. |
 | 1.0.2 | Plugin `markitdown` connu de `status` et de `migrate` : skill copié dans `~/.claude/skills/`, bloc `<!-- markitdown:start` de `CLAUDE.md`. |
