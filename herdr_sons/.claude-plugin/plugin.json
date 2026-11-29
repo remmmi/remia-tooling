@@ -1,0 +1,15 @@
+{
+  "name": "herdr-sons",
+  "version": "1.0.0",
+  "description": "Poste de travail seulement : le son de notification de herdr change à chaque fois, pioché au hasard dans une bibliothèque de clochettes (Noël ou blues). Linux, systemd utilisateur, herdr >= 0.9.",
+  "author": { "name": "remmmi" },
+  "dependencies": ["remia"],
+  "userConfig": {
+    "bibliotheque": {
+      "type": "string",
+      "title": "Bibliothèque de sons active",
+      "description": "noel ou blues, ou le nom d'une bibliothèque à soi (dossier ~/.config/herdr/sounds/bibliotheque-<nom>). Pris en compte au démarrage de session suivant.",
+      "default": "noel"
+    }
+  }
+}

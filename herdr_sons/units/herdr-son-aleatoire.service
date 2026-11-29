@@ -1,0 +1,10 @@
+[Unit]
+Description=herdr : son de notification pioché au hasard dans la bibliothèque active
+
+[Service]
+ExecStart=%h/.local/bin/herdr-son-aleatoire
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
