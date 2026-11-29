@@ -8,7 +8,7 @@ description: >
   de sons », « le son ne change plus », « coupe le son de herdr », et sur toute demande de fabriquer,
   écouter, valider ou retirer un son de notification. Jamais sur un VPS : pas de haut-parleur, ne pas
   installer, ne pas proposer.
-version: 1.0.0
+version: 1.0.1
 ---
 
 # herdr-sons
@@ -21,6 +21,10 @@ bibliothèque active.
 **Poste de travail seulement.** Le son sort des haut-parleurs de la machine où tourne le client herdr.
 Sur un VPS (pas de session graphique) l'`install.sh` ne pose rien, et `remia-tooling` ne propose pas
 le plugin. Ne jamais l'y installer ni l'y proposer.
+
+Un VPS suivi par `herdr --remote` n'a besoin de rien : le son de ses notifications est joué par le client
+herdr du poste, avec le `config.toml` du poste (la section `[ui.sound]` du VPS ne sert pas). Si un VPS
+sonne encore l'ancien son, son client `herdr --remote` date d'avant la mise en place : le relancer.
 
 ## Où sont les choses
 
