@@ -20,6 +20,7 @@ Ne clone et ne télécharge rien : lit le clone de la marketplace que Claude Cod
 `claude plugin update`). Réponses mémorisées :
 ~/.config/remia-tooling/decisions.json. Le hook sort toujours en code 0 et se tait s'il n'a rien à dire.
 """
+import getpass
 import json
 import os
 import re
@@ -28,7 +29,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 MARKET = "remia-tooling"
 HOME = os.path.expanduser("~")
 CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
@@ -40,6 +41,7 @@ CONF = os.path.join(HOME, ".config", "remia-tooling")
 CACHE = os.path.join(HOME, ".cache", "remia-tooling")
 DECISIONS = os.path.join(CONF, "decisions.json")
 SEEN = os.path.join(CONF, "versions-vues.json")
+POSTE_SEULEMENT = {"herdr-sons"}  # plugins sans objet sur un VPS : ni proposés ni installables là-bas
 MENTION_EVERY = 3600  # rappel « faire le point » au plus une fois par heure et par session
 MAJ_EVERY = 3600      # mise à jour en arrière-plan au plus une fois par heure
 MENTION = re.compile(r"remia[\s_-]?tooling|\bremia\b", re.I)
@@ -99,6 +101,20 @@ def auto_update():
     if "autoUpdate" in declared:
         return bool(declared["autoUpdate"])
     return known_marketplace().get("autoUpdate")
+
+
+def poste_de_travail():
+    """True si l'utilisateur a une session graphique (x11, wayland) : un laptop ou un desktop, pas un VPS.
+    REMIA_POSTE=1|0 force la réponse (autotest)."""
+    forced = os.environ.get("REMIA_POSTE")
+    if forced in ("0", "1"):
+        return forced == "1"
+    try:
+        r = subprocess.run(["loginctl", "show-user", getpass.getuser(), "-p", "Display", "--value"],
+                           capture_output=True, text=True, timeout=3)
+    except Exception:
+        return False
+    return r.returncode == 0 and bool(r.stdout.strip())
 
 
 def catalog(root):
@@ -179,6 +195,12 @@ def hand_settings(name):
         return {"target": m.group(1) if m and m.group(1) in ("pane", "both") else "tab"}
     if name == "usec":
         return {"lang": "en" if any("usec-watch" in c and "--lang en" in c for c in hook_commands()) else "fr"}
+    if name == "herdr-sons":
+        link = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"),
+                            "herdr", "sounds", "bibliotheque")
+        target = os.path.basename(os.readlink(link)) if os.path.islink(link) else ""
+        m = re.fullmatch(r"bibliotheque-([A-Za-z0-9_-]+)", target)
+        return {"bibliotheque": m.group(1) if m else "noel"}
     return {}
 
 
@@ -214,9 +236,14 @@ def status_rows():
     decisions = load_json(DECISIONS, {})
     enabled = load_json(SETTINGS, {}).get("enabledPlugins") or {}
     rows = []
+    poste = None  # demandé une seule fois, et seulement si un plugin en dépend
     for name, desc, repo in catalog(root):
         local = installed_version(name)
-        if local is None:
+        if local is None and name in POSTE_SEULEMENT:
+            poste = poste_de_travail() if poste is None else poste
+        if local is None and name in POSTE_SEULEMENT and not poste:
+            state = "sans objet"
+        elif local is None:
             state = "non installé"
         elif enabled.get(f"{name}@{MARKET}") is False:
             state = "désactivé"
@@ -265,6 +292,8 @@ def cmd_status(as_json):
             notes.append("à la main : " + ", ".join(r["legacy"]))
         if r.get("app"):
             notes.append("application : " + r["app"])
+        if r["plugin"] in POSTE_SEULEMENT:
+            notes.append("poste de travail seulement")
         ver = f"{r['repo'] or 'autre dépôt'} / {r['local'] or '—'}"
         print(f"  {r['plugin']:<{w}}  {ver:<19}  {r['state']}" + ("  [" + " ; ".join(notes) + "]" if notes else ""))
     print("  (colonnes : plugin, version au dépôt / installée, état)")

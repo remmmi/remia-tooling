@@ -2,12 +2,12 @@
 name: remia-tooling
 description: >
   Point dépôt vs local des plugins de la marketplace remia-tooling (remia, rename-herdr, usec,
-  simple, chatroom, markitdown, herdr-vues, voxtunnel) : ce qui est installé, en retard, nouveau, encore installé à la main ;
+  simple, chatroom, markitdown, herdr-vues, herdr-sons, voxtunnel) : ce qui est installé, en retard, nouveau, encore installé à la main ;
   proposer installations et migrations, mémoriser les réponses, nettoyer après une désactivation.
   Déclenche sur toute mention de remia-tooling ou "remia", "mes tools", "mes outils du dépôt",
   "qu'est-ce qui est à jour", "installe <outil du dépôt>", "mets à jour mes outils", "migre cette
   machine", et sur un message [remia-tooling] injecté par un hook.
-version: 1.1.0
+version: 1.1.1
 ---
 
 # remia-tooling
@@ -36,6 +36,7 @@ Les refus mémorisés ne sont rappelés que si l'utilisateur demande tout.
 | à jour | version installée = version au dépôt | rien |
 | en retard | le dépôt a une version plus récente | rien : le hook de démarrage lance `remia-tooling maj` en arrière-plan (au plus une fois par heure), effet à la session suivante, annoncé en une ligne ; à la main : `claude plugin update <plugin>@remia-tooling` |
 | non installé | jamais installé ici | proposer une fois (§2) |
+| sans objet | plugin réservé aux postes de travail (`herdr-sons`), et cette machine n'a pas de session graphique : un VPS | rien : ne pas le proposer, ne pas l'installer |
 | désactivé | installé, coupé dans `/plugin` | ne rien proposer ; nettoyage possible (§5) |
 | installé (voxtunnel) | la version se lit dans un autre dépôt | rien ; l'état de l'application est donné à part |
 | local plus récent | plugin chargé depuis un clone de travail | rien |
@@ -120,6 +121,7 @@ Avec accord, depuis le clone de la marketplace :
 "$(remia-tooling path)/rename_herdr/install.sh" --uninstall   # unité systemd, script, état
 "$(remia-tooling path)/usec/install.sh" --uninstall           # scripts, porte quota, état
 "$(remia-tooling path)/markitdown/install.sh" --uninstall     # environnement Python, to-md, état
+"$(remia-tooling path)/herdr_sons/install.sh" --uninstall     # démon, unité, sons du plugin, section [ui.sound]
 ```
 
 `simple` ne pose rien hors de `~/.config/remia-tooling/simple/` (profil et journal, à garder sauf demande).
