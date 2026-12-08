@@ -41,10 +41,10 @@ rien de concret.
 
 | Formule | Correction |
 |---|---|
-| "La preuve plutôt que la promesse" | Donner la preuve : le chiffre, le cas, le nom |
+| "La qualité plutôt que la quantité" | Dire en quoi c'est de qualité : le chiffre, le cas, le nom |
 | "Le geste, pas le décor." | Dire ce que fait le geste |
 | "Moins de X, plus de Y" | Dire ce qui change, sur un cas |
-| "Voyez la différence, sans discours inutile." | Montrer la différence ; le texte ne commente pas sa propre manière |
+| "Jugez par vous-même, sans blabla." | Montrer ce qu'il y a à juger ; le texte ne commente pas sa propre manière |
 
 **Règle :** un titre dit de quoi parle la section ; une phrase dit un fait. Si la formule tient sur n'importe quel
 produit, elle ne dit rien de celui-ci.

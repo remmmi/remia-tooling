@@ -1,6 +1,6 @@
 {
   "name": "anti-slop-fr",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Skill /anti-slop-fr:anti-slop-fr : écrire et relire un texte en français pour qu'il sonne humain, pas généré (liste noire, formes de phrase, voix de l'auteur).",
   "author": { "name": "remmmi" },
   "dependencies": ["remia"]
