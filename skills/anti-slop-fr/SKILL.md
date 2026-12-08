@@ -9,7 +9,7 @@ description: >
   Charger aussi `references/blacklist.md`, `references/structures.md`
   et la voix de l'utilisateur (`~/.config/remia-tooling/anti-slop-fr/VOICE.md`)
   avant de rédiger.
-version: 1.0.0
+version: 1.0.1
 ---
 
 # Anti-Slop FR
@@ -59,8 +59,8 @@ Les constructions "pas X, c'est Y" créent un faux suspense mécanique.
 
 - ❌ "Ce n'est pas un problème de motivation. C'est un problème de système."
 - ✅ "Le problème, c'est le système."
-- ❌ Antithèse en slogan, souvent en titre : "La preuve plutôt que la promesse", "Le geste, pas le décor."
-- ✅ Le fait que le slogan évite : la preuve elle-même, ce que fait le geste.
+- ❌ Antithèse en slogan, souvent en titre : "La qualité plutôt que la quantité", "Le geste, pas le décor."
+- ✅ Le fait que le slogan évite : ce qui est de qualité, ce que fait le geste.
 
 ### 3. Zéro liste négative
 Lister ce que quelque chose n'est pas avant de dire ce que c'est.

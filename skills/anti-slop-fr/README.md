@@ -53,4 +53,5 @@ comportement visible.
 
 | Version | Changements |
 |---|---|
+| 1.0.1 | Deux exemples d'antithèse en slogan remplacés par des exemples inventés : aucun exemple du skill ne reprend la phrase d'un site réel. |
 | 1.0.0 | Plugin de la marketplace `remia-tooling`. La voix, la liste noire personnelle et les fiches par destinataire sortent du skill : `~/.config/remia-tooling/anti-slop-fr/`. Méthode pour construire la voix (`INSTALL.md`). Signaux relevés sans liste noire (accumulation, incohérence, ton marqué, redite), tics de page web, texte qui redit l'image voisine, contenus importés hors champ. |
