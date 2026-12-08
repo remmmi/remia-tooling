@@ -33,6 +33,11 @@
       "description": "Skill /decode:decode : faire comprendre, paragraphe par paragraphe, un texte technique écrit par un autre, sans résumer, avec le code qui porte les enjeux."
     },
     {
+      "name": "anti-slop-fr",
+      "source": "./skills/anti-slop-fr",
+      "description": "Skill /anti-slop-fr:anti-slop-fr : écrire et relire un texte en français pour qu'il sonne humain, pas généré."
+    },
+    {
       "name": "chatroom",
       "source": "./skills/chatroom",
       "description": "Skill chatroom : rejoindre un salon Agent Room focus et terse, écouter, travailler par le board, sortir seulement sur « au revoir » de l'hôte."

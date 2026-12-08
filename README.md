@@ -18,6 +18,7 @@ Ce README est la procédure de référence. Pour mettre une machine sur ce syst�
 | `usec` | quotas de l'abonnement : surveillance silencieuse, alerte seulement si critique, commande `usec` | `lang` : `fr`, `en` | `usec`, `usec-watch`, `quota_gate.sh` dans `~/.local` |
 | `simple` | skill `/simple:simple` : rejouer une explication ratée dans un registre concret | — | rien (profil dans `~/.config/remia-tooling/simple/`) |
 | `decode` | skill `/decode:decode` : comprendre le texte d'un autre (mainteneur, issue, doc, LLM) paragraphe par paragraphe, sans résumer, code à l'appui | — | rien (glossaire dans `~/.config/remia-tooling/decode/`) |
+| `anti-slop-fr` | skill `/anti-slop-fr:anti-slop-fr` : écrire et relire un texte en français pour qu'il sonne humain, pas généré (liste noire, formes de phrase, voix de l'auteur) | — | rien (voix dans `~/.config/remia-tooling/anti-slop-fr/`) |
 | `voxtunnel` | skill d'installation et de diagnostic de [Voxtunnel](https://github.com/remmmi/voxtunnel) (le micro du poste vers un serveur, par SSH) | — | rien d'automatique : l'application s'installe par le skill, à la demande |
 | `chatroom` | skill de salon Agent Room : entrer focus et terse sur une URL agent-room.com, écouter, travailler par le board, sortir seulement sur « au revoir » de l'hôte | — | rien |
 | `herdr-vues` | skill et commande `vue` : ce que l'utilisateur doit saisir (secrets, collages), lire (brouillons, textes longs) ou voir vivre (logs, commandes longues) s'ouvre dans un pane herdr à côté, pas dans le chat | — | rien (la commande `vue` vient avec le plugin) |
@@ -26,7 +27,7 @@ Ce README est la procédure de référence. Pour mettre une machine sur ce syst�
 | `bandeau-sous-agents` | bandeau au-dessus de la saisie : les sous-agents en cours, leur modèle et leur effort (`Explore·Haiku 5.5 high`), le modèle en cyan comme dans la status line | — | rien |
 | `cve-tournee` | skill et commande `cve-tournee` : une alerte de sécurité (lien, CVE) donnée une fois depuis le poste, chaque VPS joignable en SSH audité par son propre Claude en lecture seule, tableau des verdicts, un onglet herdr ouvert sur chaque VPS vulnérable | — | rien (la commande vient avec le plugin ; rapports dans `~/.cache/cve-tournee/`) |
 
-Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `bandeau_sous_agents/`, `cve_tournee/`).
+Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `bandeau_sous_agents/`, `cve_tournee/`).
 
 `markitdown` s'installe aussi sans Claude Code, pour tout agent qui sait lancer un script et lire un
 fichier d'instructions : [`markitdown/INSTALL.md`](markitdown/INSTALL.md).
@@ -102,6 +103,7 @@ claude plugin install rename-herdr@remia-tooling --config target=tab    # ou pan
 claude plugin install usec@remia-tooling --config lang=fr               # ou en
 claude plugin install simple@remia-tooling
 claude plugin install decode@remia-tooling
+claude plugin install anti-slop-fr@remia-tooling
 claude plugin install chatroom@remia-tooling
 claude plugin install voxtunnel@remia-tooling
 claude plugin install markitdown@remia-tooling
@@ -124,7 +126,7 @@ usec --version && usec-watch status                          # version du plugin
 ```
 
 Puis `/rename essai` dans une session ouverte sous herdr : l'onglet suit. Les skills installés
-(`/simple:simple`, `/decode:decode`, `chatroom`, `markitdown`) figurent dans la liste des skills.
+(`/simple:simple`, `/decode:decode`, `/anti-slop-fr:anti-slop-fr`, `chatroom`, `markitdown`) figurent dans la liste des skills.
 
 ## Au quotidien
 
@@ -195,6 +197,7 @@ remia-tooling (au plus une fois par heure et par session). Il se tait quand il n
 | `~/.config/remia-tooling/decisions.json` | oui/non mémorisés | `remia-tooling decide` |
 | `~/.config/remia-tooling/simple/` | profil et journal du skill `simple` (profil lu aussi par `decode`) | le skill, avec accord |
 | `~/.config/remia-tooling/decode/` | glossaire du skill `decode` | le skill, avec accord |
+| `~/.config/remia-tooling/anti-slop-fr/` | voix de l'utilisateur, liste noire personnelle, fiches par destinataire | le skill, avec accord |
 | `~/.config/remia-tooling/sauvegarde/<date>/` | ce que `migrate` a retiré | `remia-tooling migrate` |
 | `~/.local/bin/herdr-session-name-sync`, `~/.config/systemd/user/rename-herdr.*` | rename_herdr | son `install.sh` |
 | `~/.local/bin/usec`, `usec-watch`, `~/.local/share/usec/`, `~/.local/state/usec/` | usec et son historique | son `install.sh`, `usec-watch` |
@@ -238,7 +241,7 @@ lib/plugin-setup.sh               hook de mise en place commun ; copié dans ren
 tests/check.sh                    contrôle avant de pousser
 tests/plugin-setup-test.sh        autotest de lib/plugin-setup.sh (HOME jetable, faux plugin)
 remia/  rename_herdr/  usec/  markitdown/                     un dossier par plugin (.claude-plugin/plugin.json, hooks/, skills/)
-skills/simple/  skills/decode/  skills/chatroom/              les plugins qui ne sont qu'un skill ; skills/README.md les liste
+skills/simple/  skills/decode/  skills/anti-slop-fr/  skills/chatroom/              les plugins qui ne sont qu'un skill ; skills/README.md les liste
 skills/integration-maquettes/                                 skill hors marketplace (lien symbolique à la main, pas proposé)
 prismText/  ctrlmajMDTerm/  claudeBridge/                     hors marketplace, installés à la main (chacun son README)
 .github/workflows/prismtext.yml   tests de prismText sous Node 18, 20 et 22 à chaque push qui le touche

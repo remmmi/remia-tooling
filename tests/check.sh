@@ -22,6 +22,7 @@ same "rename-herdr : plugin.json = SKILL.md"              "$(manifest rename_her
 same "usec : plugin.json = USEC_VERSION"                  "$(manifest usec)" "$(sed -n 's/^USEC_VERSION=//p' usec/usec)"
 same "simple : plugin.json = SKILL.md"                    "$(manifest skills/simple)" "$(front skills/simple/SKILL.md)"
 same "decode : plugin.json = SKILL.md"                    "$(manifest skills/decode)" "$(front skills/decode/SKILL.md)"
+same "anti-slop-fr : plugin.json = SKILL.md"              "$(manifest skills/anti-slop-fr)" "$(front skills/anti-slop-fr/SKILL.md)"
 same "markitdown : plugin.json = bin/to-md"                "$(manifest markitdown)" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' markitdown/bin/to-md)"
 same "markitdown : plugin.json = SKILL.md"                "$(manifest markitdown)" "$(front markitdown/skills/markitdown/SKILL.md)"
 same "chatroom : plugin.json = SKILL.md"                  "$(manifest skills/chatroom)" "$(front skills/chatroom/SKILL.md)"
@@ -33,7 +34,7 @@ same "herdr-sons : plugin.json = SKILL.md"                "$(manifest herdr_sons
 same "herdr-vues : plugin.json = bin/vue"                 "$(manifest herdr_vues)" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' herdr_vues/bin/vue)"
 
 # ── chaque version figure dans le tableau « Versions » du README de l'outil
-for d in remia rename_herdr usec skills/simple skills/decode skills/chatroom markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee; do
+for d in remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr skills/chatroom markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee; do
   v=$(manifest "$d")
   grep -q "^| $v |" "$d/README.md" && good "$d/README.md : ligne $v dans Versions" || bad "$d/README.md : pas de ligne $v dans Versions"
 done
@@ -91,7 +92,7 @@ fi
 
 if [ "$QUICK" = 0 ]; then
   if command -v claude >/dev/null; then
-    for d in . remia rename_herdr usec skills/simple skills/decode markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee; do
+    for d in . remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee; do
       claude plugin validate "$d" >/dev/null 2>&1 && good "claude plugin validate $d" || bad "claude plugin validate $d"
     done
   else
