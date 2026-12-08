@@ -5,8 +5,9 @@ description: >
   l'a pas comprise. Déclenche sur /simple:simple, et sur toute formulation
   d'incompréhension : "je comprends pas", "j'ai rien compris", "c'est quoi X",
   "réexplique", "de quoi tu parles", "et donc ?", "en clair", "tu parles de quoi",
-  "je te suis pas", "redis-moi". N'ajoute JAMAIS de détail : change de registre.
-version: 1.1.2
+  "je te suis pas", "redis-moi", "tu jargonnes", "c'est du jargon". N'ajoute JAMAIS de
+  détail : change de registre.
+version: 1.1.3
 ---
 
 ## Profil de l'utilisateur
@@ -80,6 +81,8 @@ terme technique défini dans la phrase même, la couche nommée. Trois lignes au
   n'ajoute pas de chapitres. Pas d'intertitres ni de gras en cascade.
 - Un terme non défini au premier usage, même « évident » (`override`, `cache`, `seeder`, `hook`).
 - Un sigle ou un nom interne au projet sans son rôle (nom de script, de fichier, identifiant nu).
+- Une étiquette inventée pendant la session : nom de catégorie, code, numéro de cas. L'utilisateur ne
+  l'a jamais vue. Dire à la place ce qu'il verra en ouvrant le fichier ou la page.
 - Un encart décoratif, un diagramme ASCII, un tableau qui n'apporte rien qu'une phrase ne dirait.
 - « Comme je disais », « en fait », « pour être précis » — ce sont des marqueurs de re-explication,
   pas de ré-ancrage.
