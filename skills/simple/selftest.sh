@@ -10,7 +10,7 @@
 # re-explication. Code retour 0 = tout vert. N'écrit rien, ne touche pas au journal ni au profil.
 set -uo pipefail
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 SKILL="$DIR/SKILL.md"
 while [ "$#" -gt 0 ]; do
     case "$1" in

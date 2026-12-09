@@ -11,7 +11,7 @@
 # Principe : une liste d'OBJECTIFS par role. Chaque objectif est verifie pour de vrai ;
 # s'il est deja atteint on ne touche a rien, sinon on propose l'action et on re-verifie.
 set -uo pipefail
-here="$(cd "$(dirname "$0")" && pwd)"
+here="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 lib="$here/lib"
 
 MDTERM_VER="v2.0.0"

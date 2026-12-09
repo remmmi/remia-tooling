@@ -2,7 +2,7 @@
 # Autotest de remia dans un HOME jetable : fausse marketplace, faux installed_plugins.json,
 # fausses installations à la main. Ne touche à rien de réel.
 set -uo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 ok=0; ko=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "ok  $1"; ok=$((ok+1)); else echo "KO  $1"; ko=$((ko+1)); fi; }

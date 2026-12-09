@@ -11,7 +11,7 @@
 # = tout vert. N'écrit rien, ne touche ni au profil ni au glossaire.
 set -uo pipefail
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 SKILL="$DIR/SKILL.md"
 while [ "$#" -gt 0 ]; do
     case "$1" in

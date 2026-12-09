@@ -78,5 +78,6 @@ montées ensemble (`tests/check.sh` le vérifie).
 
 | Version | Changements |
 |---|---|
+| 1.0.2 | Fonctionne avec une variable `CDPATH` dans le shell : les scripts trouvent leur propre dossier par `CDPATH= cd --` (avant, `cd` affichait le chemin et le dossier calculé était faux). |
 | 1.0.1 | Poste de travail : c'est le type de la session `Display` qui tranche (`x11`, `wayland`, `mir`) ; la session SSH d'un VPS, de type `tty`, ne compte plus. Cas `herdr --remote` documenté. |
 | 1.0.0 | Première version : bibliothèques `noel` et `blues`, démon de pioche, mise en place réservée aux postes de travail. |

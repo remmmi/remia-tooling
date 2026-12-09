@@ -83,6 +83,7 @@ l'installé au dépôt. Un `usec` qui répond « argument inconnu » à `--versi
 
 | Version | Changements |
 |---|---|
+| 1.2.1 | Fonctionne avec une variable `CDPATH` dans le shell : les scripts trouvent leur propre dossier par `CDPATH= cd --` (avant, `cd` affichait le chemin et le dossier calculé était faux). |
 | 1.2.0 | Plus de fenêtre de session (Anthropic l'a retirée des abonnements, 11/2026) : `usec` ne rend que les quotas semaine et ignore une ligne « Current session » ; `usec-watch` ne projette plus que la semaine (`USEC_WATCH_SESSION_GUARD` retiré) ; `quota_gate.sh` n'a plus que `USEC_GATE_WEEK_MAX` (`USEC_GATE_SESSION_MAX` ignoré). |
 | 1.1.0 | Plugin de la marketplace `remia-tooling` : hooks et règle apportés par le plugin (plus rien dans `settings.json` ni `CLAUDE.md`), réglage `lang`, mise en place automatique au démarrage de session. `install.sh --uninstall`. |
 | 1.0.0 | Première version numérotée : `usec --version`, `install.sh --check`. |

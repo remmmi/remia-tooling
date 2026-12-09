@@ -12,7 +12,7 @@
 # démarrage de session quand la version ou le réglage « target » change.
 set -euo pipefail
 
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 BIN="$HOME/.local/bin"
 UNITS="$HOME/.config/systemd/user"
 MODE=install

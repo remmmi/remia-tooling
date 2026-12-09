@@ -1,6 +1,6 @@
 {
   "name": "scpsend",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Poste de travail seulement : menu contextuel « Envoyer SCP » (Dolphin, Caja, Flameshot) qui envoie fichiers et dossiers dans /tmp/ d'un hôte SSH ; la liste des hôtes suit ~/.ssh/config toute seule. Linux, systemd utilisateur.",
   "author": { "name": "remmmi" },
   "dependencies": ["remia"]

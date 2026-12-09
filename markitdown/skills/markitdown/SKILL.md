@@ -12,7 +12,7 @@ description: >
   générateur qui a produit le fichier) : le skill s'arrête et rend la main aux outils dédiés.
   Il s'annonce en une ligne dans les deux cas. À utiliser même si l'utilisateur ne nomme pas
   markitdown et dit juste « ce document », « ce PDF », « ce tableau Excel », « cette présentation ».
-version: 1.0.0
+version: 1.0.1
 ---
 
 # markitdown : aiguillage des documents non-markdown

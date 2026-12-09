@@ -5,7 +5,7 @@
 #
 #   ./selftest.sh        code retour 0 = tout vert ; n'écrit que dans un répertoire temporaire
 set -uo pipefail
-V="$(cd "$(dirname "$0")" && pwd)/bin/vue"
+V="$(CDPATH= cd -- "$(dirname "$0")" && pwd)/bin/vue"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export VUE_DRY=1 HERDR_ENV=1 HERDR_PANE_ID=w0:p0 HERDR_WORKSPACE_ID=w0
 ok=0; ko=0

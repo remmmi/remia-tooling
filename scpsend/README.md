@@ -66,4 +66,5 @@ montées ensemble (`tests/check.sh` le vérifie).
 
 | Version | Changements |
 |---|---|
+| 1.0.1 | Fonctionne avec une variable `CDPATH` dans le shell : les scripts trouvent leur propre dossier par `CDPATH= cd --` (avant, `cd` affichait le chemin et le dossier calculé était faux). |
 | 1.0.0 | Première version : menus Dolphin, Caja et Flameshot générés depuis `~/.ssh/config`, resynchronisés par `scpsend-sync.path` ; fichier `exclure` ; mise en place réservée aux postes de travail. |

@@ -6,7 +6,7 @@ description: >
   « le menu Envoyer SCP », « mon VPS n'apparaît pas dans le menu », « retire cet hôte du menu SCP »,
   « le clic droit pour envoyer sur le serveur », « l'envoi par clic droit ne marche pas ». Jamais sur un
   VPS : pas de bureau, ne pas installer, ne pas proposer.
-version: 1.0.0
+version: 1.0.1
 ---
 
 # scpsend

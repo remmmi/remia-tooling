@@ -77,6 +77,7 @@ bornée dans `install.sh` (`SPEC`) : la changer, c'est monter la version du plug
 
 | Version | Changements |
 |---|---|
+| 1.0.1 | Fonctionne avec une variable `CDPATH` dans le shell : les scripts trouvent leur propre dossier par `CDPATH= cd --` (avant, `cd` affichait le chemin et le dossier calculé était faux). |
 | 1.0.0 | Première version, en plugin de la marketplace : skill, règle en début de session, `to-md`, environnement Python hors du plugin. markitdown série 0.1 (0.1.6 ou plus récent). |
 
 ## Tester

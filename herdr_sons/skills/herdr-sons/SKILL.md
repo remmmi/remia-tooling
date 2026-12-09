@@ -8,7 +8,7 @@ description: >
   de sons », « le son ne change plus », « coupe le son de herdr », et sur toute demande de fabriquer,
   écouter, valider ou retirer un son de notification. Jamais sur un VPS : pas de haut-parleur, ne pas
   installer, ne pas proposer.
-version: 1.0.1
+version: 1.0.2
 ---
 
 # herdr-sons

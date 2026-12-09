@@ -19,7 +19,7 @@ plugin=${1:-}
 [ -n "$plugin" ] || exit 0
 shift
 
-root=${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+root=${CLAUDE_PLUGIN_ROOT:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}
 version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$root/.claude-plugin/plugin.json" 2>/dev/null | head -n 1)
 [ -n "$version" ] || exit 0
 

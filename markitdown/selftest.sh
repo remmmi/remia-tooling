@@ -5,7 +5,7 @@
 #   ./selftest.sh --full   + une vraie installation (pip, réseau, une à deux minutes) et de vraies
 #                            conversions : CSV, HTML, classeur Excel fabriqué sur place
 set -uo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 FULL=0; [ "${1:-}" = --full ] && FULL=1
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 ok=0; ko=0
