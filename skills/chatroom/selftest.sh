@@ -3,7 +3,7 @@
 #   ./selftest.sh [--skill <chemin SKILL.md>]
 # Code retour 0 = tout vert. Ne touche a rien.
 set -uo pipefail
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 SKILL="$DIR/SKILL.md"
 [ "${1:-}" = --skill ] && SKILL="$2"
 [ -r "$SKILL" ] || { echo "skill illisible : $SKILL" >&2; exit 2; }

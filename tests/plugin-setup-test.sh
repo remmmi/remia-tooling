@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Autotest de lib/plugin-setup.sh dans un HOME jetable, avec un faux plugin et un faux install.sh.
 set -uo pipefail
-HERE=$(cd "$(dirname "$0")/.." && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 ok=0; ko=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "ok  $1"; ok=$((ok+1)); else echo "KO  $1"; ko=$((ko+1)); fi; }

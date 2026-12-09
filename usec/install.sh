@@ -19,7 +19,7 @@
 # démarrage de session ; les hooks et la règle viennent alors du plugin, pas de --hooks ni --claude-md.
 set -euo pipefail
 
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 BIN="$HOME/.local/bin"
 LIB="$HOME/.local/share/usec"
 CLAUDE_MD=""

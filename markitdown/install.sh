@@ -23,7 +23,7 @@
 # au démarrage de session ; le skill et la règle viennent alors du plugin.
 set -euo pipefail
 
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 BIN="$HOME/.local/bin"
 VENV=${MARKITDOWN_VENV:-${XDG_DATA_HOME:-$HOME/.local/share}/markitdown/venv}
 # PDF, Word, PowerPoint, Excel (xlsx et xls), Outlook ; HTML, CSV, JSON, XML, EPUB et ZIP sont dans la base.

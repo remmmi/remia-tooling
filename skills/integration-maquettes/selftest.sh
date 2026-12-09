@@ -2,7 +2,7 @@
 # Autotest du skill integration-maquettes : contrôles déterministes, sans réseau ni claude.
 #   bash selftest.sh      Code retour 0 = tout vert.
 set -uo pipefail
-DIR=$(cd "$(dirname "$0")" && pwd)
+DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf -- "$tmp"' EXIT
 ko=0

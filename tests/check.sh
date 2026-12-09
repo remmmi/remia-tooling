@@ -5,7 +5,7 @@
 #   tests/check.sh            tout
 #   tests/check.sh --quick    sans `claude plugin validate` ni les autotests
 set -uo pipefail
-ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd); cd "$ROOT"
 QUICK=0; [ "${1:-}" = --quick ] && QUICK=1
 ok=0; ko=0
 good() { echo "ok  $*"; ok=$((ok+1)); }

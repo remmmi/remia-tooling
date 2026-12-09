@@ -2,7 +2,7 @@
 # Vérifie l'installation de rename_herdr, sans créer de fausse session Claude Code.
 # Fin attendue : "0 KO". Un test SKIP (herdr pas lancé) n'est pas un KO.
 set -uo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 BIN="${BIN:-$HOME/.local/bin}"
 ko=0; t() { if "$@" >/dev/null 2>&1; then echo "[ok] $*"; else echo "[KO] $*"; ko=$((ko+1)); fi; }
 

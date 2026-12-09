@@ -10,7 +10,7 @@
 #
 # Variables (autotest) : SCPSEND_SSH_CONFIG, SCPSEND_BIN.
 
-VERSION="1.0.0"
+VERSION="1.0.1"
 set -u
 SSH_CONFIG="${SCPSEND_SSH_CONFIG:-$HOME/.ssh/config}"
 BIN="${SCPSEND_BIN:-$(CDPATH= cd -- "$(dirname "$0")" && pwd)}"

@@ -12,7 +12,7 @@
 # Codes de sortie : 0 converti ; 1 fichier introuvable ou conversion en échec ; 2 mauvais usage ;
 # 3 environnement absent (lancer install.sh).
 set -euo pipefail
-VERSION="1.0.0"
+VERSION="1.0.1"
 
 usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
 

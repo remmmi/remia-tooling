@@ -2,7 +2,7 @@
 # Autotest de usec, sans réseau ni quota consommé (fixture). `--live` ajoute un vrai appel à usec.
 # Aucun état réel touché : usec-watch travaille dans un dossier temporaire (USEC_WATCH_DIR).
 set -uo pipefail
-HERE=$(cd "$(dirname "$0")" && pwd)
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 ok=0; ko=0
 check() { if eval "$2"; then echo "ok  $1"; ok=$((ok+1)); else echo "KO  $1"; ko=$((ko+1)); fi; }

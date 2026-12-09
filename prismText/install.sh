@@ -10,7 +10,7 @@
 # est fait ensuite par le skill prismtext-install.
 set -euo pipefail
 
-HOME_PT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOME_PT="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_DIR="$HOME/.claude/skills"
 BIN_DIR="$HOME/.local/bin"
 CONF_DIR="$HOME/.config/prismtext"
@@ -28,7 +28,7 @@ fi
 
 if [[ "${1:-}" == "--project" ]]; then
   [[ -d "${2:-}" ]] || { echo "[ERROR] --project demande un dossier existant"; exit 2; }
-  SKILLS_DIR="$(cd "$2" && pwd)/.claude/skills"
+  SKILLS_DIR="$(CDPATH= cd -- "$2" && pwd)/.claude/skills"
 fi
 
 command -v node >/dev/null || { echo "[ERROR] Node.js introuvable (>= 18 requis)"; exit 1; }

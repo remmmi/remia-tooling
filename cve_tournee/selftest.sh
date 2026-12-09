@@ -4,7 +4,7 @@
 #
 #   ./selftest.sh        code retour 0 = tout vert ; n'ecrit que dans un repertoire temporaire
 set -uo pipefail
-C="$(cd "$(dirname "$0")" >/dev/null && pwd)/bin/cve-tournee"
+C="$(CDPATH= cd -- "$(dirname "$0")" >/dev/null && pwd)/bin/cve-tournee"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 ok=0; ko=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "ok  $1"; ok=$((ok+1)); else echo "KO  $1"; ko=$((ko+1)); fi; }

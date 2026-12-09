@@ -24,7 +24,7 @@ import tempfile
 import sys
 import time
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 SONS = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
                     "herdr", "sounds")
 BIBLIOTHEQUE = os.path.join(SONS, "bibliotheque")

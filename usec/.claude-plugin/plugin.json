@@ -1,6 +1,6 @@
 {
   "name": "usec",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Quotas de l'abonnement Claude : surveillance silencieuse (alerte seulement si critique), commande usec en JSON, porte quota pour les lots.",
   "author": {
     "name": "remmmi"
