@@ -23,11 +23,12 @@ Ce README est la procédure de référence. Pour mettre une machine sur ce syst�
 | `chatroom` | skill de salon Agent Room : entrer focus et terse sur une URL agent-room.com, écouter, travailler par le board, sortir seulement sur « au revoir » de l'hôte | — | rien |
 | `herdr-vues` | skill et commande `vue` : ce que l'utilisateur doit saisir (secrets, collages), lire (brouillons, textes longs) ou voir vivre (logs, commandes longues) s'ouvre dans un pane herdr à côté, pas dans le chat | — | rien (la commande `vue` vient avec le plugin) |
 | `herdr-sons` | **poste de travail seulement** : le son que herdr joue quand un agent a fini change à chaque fois, pioché au hasard dans une bibliothèque de clochettes (Noël, blues, ou la sienne) ; skill pour changer de bibliothèque, fabriquer et faire valider un son | `bibliotheque` : `noel`, `blues`, ou la sienne | les sons dans `~/.config/herdr/sounds/`, un démon dans `~/.local/bin`, une unité systemd utilisateur, une section `[ui.sound]` dans la config herdr ; rien sur un VPS |
+| `scpsend` | **poste de travail seulement** : clic droit « Envoyer SCP » dans Dolphin, Caja et Flameshot, les fichiers partent dans `/tmp/` d'un hôte SSH ; la liste des hôtes suit `~/.ssh/config` toute seule | — | 4 scripts dans `~/.local/bin`, une unité systemd utilisateur (`scpsend-sync.path`), les menus générés ; rien sur un VPS |
 | `markitdown` | skill d'aiguillage des documents non-markdown (PDF, Word, Excel, PowerPoint…) : source de contenu, le document est converti en Markdown avant lecture ; règle en début de session, commande `to-md` | — | un environnement Python dans `~/.local/share/markitdown/` (350 Mo environ), `to-md` dans `~/.local/bin` |
 | `bandeau-sous-agents` | bandeau au-dessus de la saisie : les sous-agents en cours, leur modèle et leur effort (`Explore·Haiku 5.5 high`), le modèle en cyan comme dans la status line | — | rien |
 | `cve-tournee` | skill et commande `cve-tournee` : une alerte de sécurité (lien, CVE) donnée une fois depuis le poste, chaque VPS joignable en SSH audité par son propre Claude en lecture seule, tableau des verdicts, un onglet herdr ouvert sur chaque VPS vulnérable | — | rien (la commande vient avec le plugin ; rapports dans `~/.cache/cve-tournee/`) |
 
-Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `bandeau_sous_agents/`, `cve_tournee/`).
+Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `scpsend/`, `bandeau_sous_agents/`, `cve_tournee/`).
 
 `markitdown` s'installe aussi sans Claude Code, pour tout agent qui sait lancer un script et lire un
 fichier d'instructions : [`markitdown/INSTALL.md`](markitdown/INSTALL.md).
@@ -36,7 +37,6 @@ Hors marketplace, installés à la main depuis un clone : [`prismText`](prismTex
 par prismes), [`ctrlmajMDTerm`](ctrlmajMDTerm/) (liens `.md` ouverts dans mdterm sous herdr) et
 [`skills/integration-maquettes`](skills/integration-maquettes/) (vérifier une intégration contre sa
 maquette par la mesure ; usage ponctuel, `remia` ne le propose pas).
-[`claudeBridge`](claudeBridge/) est à revoir et n'est pas proposé.
 
 ## Installer une machine
 
@@ -202,6 +202,7 @@ remia-tooling (au plus une fois par heure et par session). Il se tait quand il n
 | `~/.local/bin/herdr-session-name-sync`, `~/.config/systemd/user/rename-herdr.*` | rename_herdr | son `install.sh` |
 | `~/.local/bin/usec`, `usec-watch`, `~/.local/share/usec/`, `~/.local/state/usec/` | usec et son historique | son `install.sh`, `usec-watch` |
 | `~/.config/herdr/sounds/`, `~/.local/bin/herdr-son-aleatoire`, `~/.config/systemd/user/herdr-son-aleatoire.service` | herdr-sons : bibliothèques de sons, démon de pioche et son unité (postes de travail) | son `install.sh`, le démon |
+| `~/.local/bin/scpsend*.sh`, `~/.config/systemd/user/scpsend-sync.*`, menus `Envoyer SCP` (Dolphin, Caja, Flameshot) | scpsend : envoi, générateur des menus et surveillance de `~/.ssh/config` (postes de travail) | son `install.sh`, `scpsend-sync.sh` |
 | `~/.local/share/markitdown/venv/`, `~/.local/bin/to-md` | markitdown : environnement Python à part et commande de conversion | son `install.sh` |
 
 ## Retirer un outil
@@ -214,6 +215,7 @@ en place a posé. Pour nettoyer, plugin désactivé :
 "$(remia-tooling path)/usec/install.sh" --uninstall           # scripts, porte quota, état
 "$(remia-tooling path)/markitdown/install.sh" --uninstall     # environnement Python, to-md, état
 "$(remia-tooling path)/herdr_sons/install.sh" --uninstall     # démon, unité, sons du plugin, section [ui.sound]
+"$(remia-tooling path)/scpsend/install.sh" --uninstall        # unité, scripts, menus générés
 ```
 
 Tout retirer d'une machine : `claude plugin uninstall <plugin>@remia-tooling` pour chacun, les
@@ -237,13 +239,13 @@ commandes ci-dessus, `claude plugin marketplace remove remia-tooling`, puis `rm 
 ```
 .claude-plugin/marketplace.json   la marketplace : les plugins en chemins relatifs, voxtunnel en source externe
 bootstrap.sh                      mise d'une machine sur la marketplace
-lib/plugin-setup.sh               hook de mise en place commun ; copié dans rename_herdr/hooks/, usec/hooks/ et markitdown/hooks/
+lib/plugin-setup.sh               hook de mise en place commun ; copié dans rename_herdr/hooks/, usec/hooks/, markitdown/hooks/, herdr_sons/hooks/ et scpsend/hooks/
 tests/check.sh                    contrôle avant de pousser
 tests/plugin-setup-test.sh        autotest de lib/plugin-setup.sh (HOME jetable, faux plugin)
-remia/  rename_herdr/  usec/  markitdown/                     un dossier par plugin (.claude-plugin/plugin.json, hooks/, skills/)
+remia/  rename_herdr/  usec/  markitdown/  herdr_sons/  scpsend/   un dossier par plugin (.claude-plugin/plugin.json, hooks/, skills/)
 skills/simple/  skills/decode/  skills/anti-slop-fr/  skills/chatroom/              les plugins qui ne sont qu'un skill ; skills/README.md les liste
 skills/integration-maquettes/                                 skill hors marketplace (lien symbolique à la main, pas proposé)
-prismText/  ctrlmajMDTerm/  claudeBridge/                     hors marketplace, installés à la main (chacun son README)
+prismText/  ctrlmajMDTerm/                                   hors marketplace, installés à la main (chacun son README)
 .github/workflows/prismtext.yml   tests de prismText sous Node 18, 20 et 22 à chaque push qui le touche
 docs/superpowers/specs/           la conception de ce système
 ```

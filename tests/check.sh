@@ -31,10 +31,12 @@ same "cve-tournee : plugin.json = SKILL.md"               "$(manifest cve_tourne
 same "cve-tournee : plugin.json = bin/cve-tournee"        "$(manifest cve_tournee)" "$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' cve_tournee/bin/cve-tournee)"
 same "herdr-sons : plugin.json = herdr-son-aleatoire"     "$(manifest herdr_sons)" "$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' herdr_sons/herdr-son-aleatoire)"
 same "herdr-sons : plugin.json = SKILL.md"                "$(manifest herdr_sons)" "$(front herdr_sons/skills/herdr-sons/SKILL.md)"
+same "scpsend : plugin.json = bin/scpsend-sync.sh"         "$(manifest scpsend)" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' scpsend/bin/scpsend-sync.sh)"
+same "scpsend : plugin.json = SKILL.md"                   "$(manifest scpsend)" "$(front scpsend/skills/scpsend/SKILL.md)"
 same "herdr-vues : plugin.json = bin/vue"                 "$(manifest herdr_vues)" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' herdr_vues/bin/vue)"
 
 # ── chaque version figure dans le tableau « Versions » du README de l'outil
-for d in remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr skills/chatroom markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee; do
+for d in remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr skills/chatroom markitdown herdr_vues herdr_sons scpsend bandeau_sous_agents cve_tournee; do
   v=$(manifest "$d")
   grep -q "^| $v |" "$d/README.md" && good "$d/README.md : ligne $v dans Versions" || bad "$d/README.md : pas de ligne $v dans Versions"
 done
@@ -60,13 +62,13 @@ sys.exit(rc)
 PY
 
 # ── copies du hook de mise en place
-for d in rename_herdr usec markitdown herdr_sons; do
+for d in rename_herdr usec markitdown herdr_sons scpsend; do
   cmp -s lib/plugin-setup.sh "$d/hooks/plugin-setup.sh" && good "$d/hooks/plugin-setup.sh identique à lib/" \
     || bad "$d/hooks/plugin-setup.sh diffère de lib/plugin-setup.sh (cp lib/plugin-setup.sh $d/hooks/)"
 done
 
 # ── hooks.json lisibles, scripts appelés présents et exécutables
-for f in remia/hooks/hooks.json rename_herdr/hooks/hooks.json usec/hooks/hooks.json markitdown/hooks/hooks.json herdr_sons/hooks/hooks.json; do
+for f in remia/hooks/hooks.json rename_herdr/hooks/hooks.json usec/hooks/hooks.json markitdown/hooks/hooks.json herdr_sons/hooks/hooks.json scpsend/hooks/hooks.json; do
   python3 - "$f" <<'PY' && good "$f : JSON valide, scripts présents" || bad "$f : invalide ou script manquant"
 import json, os, re, sys
 path = sys.argv[1]; root = os.path.dirname(os.path.dirname(path))
@@ -83,7 +85,7 @@ done
 
 # ── rien de personnel dans ce qui est distribué (chemin absolu d'un compte, nom de machine ou de projet)
 perso=$(grep -rnIP '(?<![\w$}])/home/[a-z0-9_-]+/|kilorem|kilometrack' --exclude-dir=.git \
-          .claude-plugin remia rename_herdr usec skills markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee lib bootstrap.sh README.md 2>/dev/null || true)
+          .claude-plugin remia rename_herdr usec skills markitdown herdr_vues herdr_sons scpsend bandeau_sous_agents cve_tournee lib bootstrap.sh README.md 2>/dev/null || true)
 if [ -n "$perso" ]; then
   bad "chemin ou nom personnel dans les fichiers distribués :"; sed 's/^/    /' <<<"$perso"
 else
@@ -92,13 +94,13 @@ fi
 
 if [ "$QUICK" = 0 ]; then
   if command -v claude >/dev/null; then
-    for d in . remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr markitdown herdr_vues herdr_sons bandeau_sous_agents cve_tournee; do
+    for d in . remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr markitdown herdr_vues herdr_sons scpsend bandeau_sous_agents cve_tournee; do
       claude plugin validate "$d" >/dev/null 2>&1 && good "claude plugin validate $d" || bad "claude plugin validate $d"
     done
   else
     echo "--  claude introuvable : validation des manifestes sautée"
   fi
-  for t in tests/plugin-setup-test.sh remia/selftest.sh usec/selftest.sh markitdown/selftest.sh herdr_vues/selftest.sh herdr_sons/selftest.sh cve_tournee/selftest.sh skills/integration-maquettes/selftest.sh; do
+  for t in tests/plugin-setup-test.sh remia/selftest.sh usec/selftest.sh markitdown/selftest.sh herdr_vues/selftest.sh herdr_sons/selftest.sh scpsend/selftest.sh cve_tournee/selftest.sh skills/integration-maquettes/selftest.sh; do
     out=$("$t" 2>&1) && good "$t : $(tail -n 1 <<<"$out")" || { bad "$t : $(tail -n 1 <<<"$out")"; grep '^KO' <<<"$out" | sed 's/^/    /'; }
   done
   if command -v claude >/dev/null; then
