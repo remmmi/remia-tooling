@@ -5,7 +5,7 @@ ajoute ce que `/plugin` ne fait pas :
 
 - **proposer** au démarrage de session les plugins du dépôt jamais proposés sur cette machine, et
   **mémoriser** les oui/non pour ne pas redemander ;
-- **ne pas proposer sur un VPS** un plugin réservé aux postes de travail (`herdr-sons`) : sans session
+- **ne pas proposer sur un VPS** un plugin réservé aux postes de travail (`herdr-sons`, `scpsend`) : sans session
   graphique, il est « sans objet » ;
 - **signaler** les installations d'avant les plugins (faites à la main par `install.sh`) et les migrer ;
 - **mettre à jour** seul les plugins déjà installés (et le paquet `voxtunnel-server`), puis l'annoncer
@@ -63,6 +63,7 @@ montées ensemble (`tests/check.sh` le vérifie).
 
 | Version | Changements |
 |---|---|
+| 1.1.3 | `scpsend` rejoint les plugins réservés aux postes de travail : « sans objet » sur un VPS, jamais proposé là-bas. |
 | 1.1.2 | Poste de travail : c'est le type de la session `Display` qui tranche (`x11`, `wayland`, `mir`). Un VPS joint en SSH a lui aussi une session `Display`, de type `tty`, et se voyait proposer `herdr-sons`. |
 | 1.1.1 | Plugins réservés aux postes de travail (`herdr-sons`) : sur une machine sans session graphique (`loginctl show-user`, propriété `Display` vide), `status` les dit « sans objet » et le hook de démarrage ne les propose pas. La commande d'installation de `herdr-sons` porte le réglage `bibliotheque`. |
 | 1.1.0 | Mise à jour automatique : le hook de démarrage lance `remia-tooling maj` en arrière-plan (plugins installés en retard, skill voxtunnel, paquet `voxtunnel-server` si `sudo -n` passe) et annonce en une ligne les versions changées depuis la session précédente (`~/.config/remia-tooling/versions-vues.json`). Un plugin accepté puis désinstallé ou désactivé est signalé une fois, pour confirmation (`decide … non`). |
