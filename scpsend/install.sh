@@ -9,7 +9,7 @@
 # Poste de travail seulement : sans session graphique (un VPS), ne pose rien et sort en code 0.
 # N'écrit que dans --bin, ~/.config/systemd/user/scpsend-sync.{path,service} et les menus :
 # ~/.local/share/kio/servicemenus/scpsend.desktop, ~/.config/caja/scripts/Envoyer SCP/,
-# ~/.local/share/applications/scpsend-*.desktop.
+# ~/.local/share/nemo/actions/scpsend-*.nemo_action, ~/.local/share/applications/scpsend-*.desktop.
 #
 # Avec le plugin Claude Code « scpsend » (marketplace remia-tooling), ce script est lancé au
 # démarrage de session quand la version change.
@@ -53,7 +53,8 @@ if [ "$MODE" = uninstall ]; then
   for s in "${SCRIPTS[@]}"; do rm -f "$BIN/$s"; done
   rm -f "$HOME/.local/share/kio/servicemenus/scpsend.desktop" \
         "$HOME/.local/share/kservices5/ServiceMenus/scpsend.desktop" \
-        "$HOME"/.local/share/applications/scpsend-*.desktop
+        "$HOME"/.local/share/applications/scpsend-*.desktop \
+        "$HOME"/.local/share/nemo/actions/scpsend-*.nemo_action
   rm -rf "$HOME/.config/caja/scripts/Envoyer SCP"
   echo "scpsend retiré (~/.ssh/config et ~/.config/remia-tooling/scpsend/exclure restent)"
   exit 0
@@ -73,6 +74,8 @@ if [ "$MODE" = check ]; then
     && ok "scpsend-sync.path actif" || { ko "scpsend-sync.path inactif"; rc=1; }
   f="$HOME/.local/share/kio/servicemenus/scpsend.desktop"
   [ -f "$f" ] && ok "menu Dolphin : $(grep -c '^Name=' "$f") hôtes" || { ko "menu Dolphin absent"; rc=1; }
+  n=$(find "$HOME/.local/share/nemo/actions" -maxdepth 1 -name 'scpsend-*.nemo_action' 2>/dev/null | wc -l)
+  [ "$n" -gt 0 ] && ok "actions Nemo : $n hôtes" || { ko "actions Nemo absentes"; rc=1; }
   exit $rc
 fi
 
