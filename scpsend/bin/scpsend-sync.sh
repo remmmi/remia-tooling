@@ -10,7 +10,7 @@
 #
 # Variables (autotest) : SCPSEND_SSH_CONFIG, SCPSEND_BIN.
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 set -u
 SSH_CONFIG="${SCPSEND_SSH_CONFIG:-$HOME/.ssh/config}"
 BIN="${SCPSEND_BIN:-$(CDPATH= cd -- "$(dirname "$0")" && pwd)}"
@@ -47,7 +47,7 @@ mkdir -p "$KIO_DIR"
         echo
         echo "[Desktop Action scp_$(id_of "$h")]"
         echo "Name=$h"
-        echo "Exec=$BIN/scpsend.sh $h %F"
+        echo "Exec=$BIN/scpsend-caja.sh $h %F"
     done
 } > "$KIO_DIR/scpsend.desktop"
 chmod 750 "$KIO_DIR/scpsend.desktop"
@@ -64,8 +64,9 @@ for h in "${HOSTS[@]}"; do
 done
 
 # --- Nemo ---
-# Une action par hote (Nemo n'a pas de sous-menu dans le format .nemo_action).
-# %F : les chemins selectionnes, passes a scpsend-caja.sh qui ouvre le terminal.
+# Une action par hote, rangees dans le sous-menu "Envoyer SCP" par ~/.config/nemo/actions-tree.json
+# (Nemo 6 ; un Nemo plus ancien ignore ce fichier et montre les actions a plat).
+# %F : les chemins selectionnes, passes a scpsend-caja.sh.
 NEMO_DIR="$HOME/.local/share/nemo/actions"
 mkdir -p "$NEMO_DIR"
 rm -f "$NEMO_DIR"/scpsend-*.nemo_action
@@ -80,6 +81,8 @@ Selection=notnone
 Extensions=any;
 EOF
 done
+command -v python3 >/dev/null \
+    && python3 "$BIN/scpsend-nemo-tree.py" "$HOME/.config/nemo/actions-tree.json" "${HOSTS[@]}"
 
 # --- Flameshot ("Ouvrir avec") ---
 APP_DIR="$HOME/.local/share/applications"
