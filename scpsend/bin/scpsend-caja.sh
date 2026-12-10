@@ -1,9 +1,9 @@
 #!/bin/bash
-# scpsend-caja.sh -- Pont entre les menus Caja et Nemo et scpsend.sh
-# Usage (appele par un script Caja)   : scpsend-caja.sh <host>
-# Usage (appele par une action Nemo)  : scpsend-caja.sh <host> <chemin>...
-# Recupere les fichiers selectionnes (arguments, sinon variable Caja), puis lance
-# scpsend.sh dans un terminal pour afficher la progression / saisir le mot de passe.
+# scpsend-caja.sh -- Pont entre les menus (Dolphin, Caja, Nemo) et l'envoi
+# Usage (appele par un script Caja)             : scpsend-caja.sh <host>
+# Usage (appele par Dolphin ou une action Nemo) : scpsend-caja.sh <host> <chemin>...
+# Recupere les fichiers selectionnes (arguments, sinon variable Caja), puis lance la fenetre
+# scpsend-gui.py. Sans Tkinter (python3-tk absent) : scpsend.sh dans un terminal.
 
 HOST="$1"
 shift
@@ -12,7 +12,7 @@ HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 # Caja fournit les chemins selectionnes (un par ligne) dans cette variable.
 mapfile -t FILES <<< "${CAJA_SCRIPT_SELECTED_FILE_PATHS:-}"
 
-# Nemo passe les chemins en arguments : ils priment sur la variable Caja.
+# Dolphin et Nemo passent les chemins en arguments : ils priment sur la variable Caja.
 [ $# -gt 0 ] && FILES=("$@")
 
 ARGS=()
@@ -24,6 +24,15 @@ if [ ${#ARGS[@]} -eq 0 ]; then
     kdialog --error "Aucun fichier selectionne." 2>/dev/null \
         || zenity --error --text="Aucun fichier selectionne." 2>/dev/null
     exit 1
+fi
+
+# SCPSEND_GUI=1|0 force la reponse (autotest).
+gui_ok() {
+    case "${SCPSEND_GUI:-}" in 1) return 0 ;; 0) return 1 ;; esac
+    python3 -c 'import tkinter' 2>/dev/null
+}
+if gui_ok; then
+    exec "$HERE/scpsend-gui.py" "$HOST" "${ARGS[@]}"
 fi
 
 # --separate force une nouvelle instance konsole (sinon les arguments

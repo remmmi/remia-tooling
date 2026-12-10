@@ -9,7 +9,8 @@
 # Poste de travail seulement : sans session graphique (un VPS), ne pose rien et sort en code 0.
 # N'écrit que dans --bin, ~/.config/systemd/user/scpsend-sync.{path,service} et les menus :
 # ~/.local/share/kio/servicemenus/scpsend.desktop, ~/.config/caja/scripts/Envoyer SCP/,
-# ~/.local/share/nemo/actions/scpsend-*.nemo_action, ~/.local/share/applications/scpsend-*.desktop.
+# ~/.local/share/nemo/actions/scpsend-*.nemo_action, le nœud « scpsend-submenu » de
+# ~/.config/nemo/actions-tree.json, ~/.local/share/applications/scpsend-*.desktop.
 #
 # Avec le plugin Claude Code « scpsend » (marketplace remia-tooling), ce script est lancé au
 # démarrage de session quand la version change.
@@ -18,7 +19,7 @@ set -euo pipefail
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 BIN="$HOME/.local/bin"
 UNITS="$HOME/.config/systemd/user"
-SCRIPTS=(scpsend.sh scpsend-caja.sh scpsend-flameshot.sh scpsend-sync.sh)
+SCRIPTS=(scpsend.sh scpsend-caja.sh scpsend-flameshot.sh scpsend-sync.sh scpsend-gui.py scpsend-nemo-tree.py)
 MODE=install
 
 while [ $# -gt 0 ]; do
@@ -26,7 +27,7 @@ while [ $# -gt 0 ]; do
     --bin)       BIN=$2; shift 2 ;;
     --check)     MODE=check; shift ;;
     --uninstall) MODE=uninstall; shift ;;
-    -h|--help)   sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)   sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "argument inconnu : $1 (voir --help)" >&2; exit 2 ;;
   esac
 done
@@ -50,6 +51,8 @@ if [ "$MODE" = uninstall ]; then
   systemctl --user disable --now scpsend-sync.path 2>/dev/null || true
   rm -f "$UNITS/scpsend-sync.path" "$UNITS/scpsend-sync.service"
   systemctl --user daemon-reload 2>/dev/null || true
+  command -v python3 >/dev/null && [ -f "$HERE/bin/scpsend-nemo-tree.py" ] \
+    && python3 "$HERE/bin/scpsend-nemo-tree.py" "$HOME/.config/nemo/actions-tree.json" || true
   for s in "${SCRIPTS[@]}"; do rm -f "$BIN/$s"; done
   rm -f "$HOME/.local/share/kio/servicemenus/scpsend.desktop" \
         "$HOME/.local/share/kservices5/ServiceMenus/scpsend.desktop" \
