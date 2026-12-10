@@ -1,14 +1,19 @@
 #!/bin/bash
-# scpsend-caja.sh -- Pont entre les scripts Caja et scpsend.sh
-# Usage (appele par un script Caja): scpsend-caja.sh <host>
-# Recupere les fichiers selectionnes via la variable Caja, puis lance
+# scpsend-caja.sh -- Pont entre les menus Caja et Nemo et scpsend.sh
+# Usage (appele par un script Caja)   : scpsend-caja.sh <host>
+# Usage (appele par une action Nemo)  : scpsend-caja.sh <host> <chemin>...
+# Recupere les fichiers selectionnes (arguments, sinon variable Caja), puis lance
 # scpsend.sh dans un terminal pour afficher la progression / saisir le mot de passe.
 
 HOST="$1"
+shift
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 
 # Caja fournit les chemins selectionnes (un par ligne) dans cette variable.
 mapfile -t FILES <<< "${CAJA_SCRIPT_SELECTED_FILE_PATHS:-}"
+
+# Nemo passe les chemins en arguments : ils priment sur la variable Caja.
+[ $# -gt 0 ] && FILES=("$@")
 
 ARGS=()
 for f in "${FILES[@]}"; do

@@ -1,6 +1,6 @@
 #!/bin/bash
 # scpsend-sync.sh -- Regenere les menus "Envoyer SCP" a partir de ~/.ssh/config
-# Cibles : Dolphin (servicemenu KIO), Caja (scripts), Flameshot (lanceurs .desktop)
+# Cibles : Dolphin (servicemenu KIO), Caja (scripts), Nemo (actions), Flameshot (lanceurs .desktop)
 # Lance par l'unite systemd scpsend-sync.path a chaque modification de ~/.ssh/config.
 # Peut aussi etre lance a la main.
 #
@@ -10,7 +10,7 @@
 #
 # Variables (autotest) : SCPSEND_SSH_CONFIG, SCPSEND_BIN.
 
-VERSION="1.0.1"
+VERSION="1.1.0"
 set -u
 SSH_CONFIG="${SCPSEND_SSH_CONFIG:-$HOME/.ssh/config}"
 BIN="${SCPSEND_BIN:-$(CDPATH= cd -- "$(dirname "$0")" && pwd)}"
@@ -61,6 +61,24 @@ find "$CAJA_DIR" -maxdepth 1 -type f -delete
 for h in "${HOSTS[@]}"; do
     printf '#!/bin/bash\nexec %s/scpsend-caja.sh %s\n' "$BIN" "$h" > "$CAJA_DIR/$h"
     chmod 750 "$CAJA_DIR/$h"
+done
+
+# --- Nemo ---
+# Une action par hote (Nemo n'a pas de sous-menu dans le format .nemo_action).
+# %F : les chemins selectionnes, passes a scpsend-caja.sh qui ouvre le terminal.
+NEMO_DIR="$HOME/.local/share/nemo/actions"
+mkdir -p "$NEMO_DIR"
+rm -f "$NEMO_DIR"/scpsend-*.nemo_action
+for h in "${HOSTS[@]}"; do
+    cat > "$NEMO_DIR/scpsend-$h.nemo_action" <<EOF
+[Nemo Action]
+Name=Envoyer SCP : $h
+Comment=Envoyer vers $h:/tmp/
+Exec=$BIN/scpsend-caja.sh $h %F
+Icon-Name=network-server
+Selection=notnone
+Extensions=any;
+EOF
 done
 
 # --- Flameshot ("Ouvrir avec") ---
