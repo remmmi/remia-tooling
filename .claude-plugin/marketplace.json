@@ -80,7 +80,7 @@
         "path": "claude-plugin",
         "ref": "main"
       },
-      "description": "Voxtunnel : le micro du poste, par SSH, vers la carte son virtuelle d'un serveur. Skill d'installation et de diagnostic.",
+      "description": "Voxtunnel : trois voies SSH entre le poste et un serveur. Le micro vers la carte son virtuelle (dictée, saisie vocale de Claude Code), le téléphone Android du poste piloté par l'adb du serveur (port 5037), un Chrome du poste piloté en CDP depuis le serveur (localhost:9222, chrome-devtools-mcp, Playwright). Skill d'installation, de diagnostic et de pilotage.",
       "homepage": "https://github.com/remmmi/voxtunnel"
     }
   ]
