@@ -114,6 +114,31 @@ mkdir -p "$HOME/.config/herdr/sounds/bibliotheque-blues"; ln -s bibliotheque-blu
 check "poste : la bibliothèque déjà active est reprise dans la commande" "st \"r['herdr-sons']['install'].endswith('--config bibliotheque=blues')\""
 "$R" decide herdr-sons non >/dev/null; unset REMIA_POSTE
 
+# ── outils abandonnés : leurs restes sont signalés, et retirés seulement sur demande
+B="$HOME/.local/bin"; mkdir -p "$B" "$HOME/.config/herdr-mdterm" "$HOME/.local/share/applications" "$C/skills/claude-bridge"
+echo x > "$B/mdterm-open"; echo x > "$B/herdr-open-md"; echo x > "$HOME/.config/herdr-mdterm/remotes"; echo x > "$C/skills/claude-bridge/SKILL.md"
+printf '[Default Applications]\ntext/plain=a.desktop\nx-scheme-handler/mdterm=mdterm-handler.desktop\n' > "$HOME/.config/mimeapps.list"
+printf '#!/bin/sh\nexec mdterm-open "$@"\n' > "$B/xdg-open"
+ab() { "$R" status --json | python3 -c "import json,sys; d=json.load(sys.stdin); a={x['outil']:x for x in d['abandonnes']}; sys.exit(not ($1))"; }
+check "abandonnés : restes de ctrlmajMDTerm et de claudeBridge recensés" "ab \"len(a['ctrlmajMDTerm']['restes'])==5 and len(a['claudeBridge']['restes'])==1 and a['ctrlmajMDTerm']['remplace_par']=='herdr-ouvrir'\""
+check "abandonnés : status les montre"            "'$R' status | grep -q 'abandonné.*ctrlmajMDTerm.*herdr-ouvrir'"
+check "abandonnés : le hook propose le retrait"   "hk SessionStart | grep -q 'outils abandonnés.*ctrlmajMDTerm' && hk SessionStart | grep -q 'remia-tooling nettoyer --dry-run'"
+"$R" nettoyer --dry-run > "$T/ndry"
+check "nettoyer --dry-run : dit tout, ne touche à rien" "grep -q 'ferait : .*mdterm-open' '$T/ndry' && [ -e '$B/mdterm-open' ] && grep -q mdterm '$HOME/.config/mimeapps.list'"
+check "nettoyer : nom inconnu refusé"             "! '$R' nettoyer alpha"
+"$R" nettoyer ctrlmajMDTerm > "$T/net"
+check "nettoyer <outil> : ses restes partent, pas ceux des autres" "[ ! -e '$B/mdterm-open' ] && [ ! -e '$B/herdr-open-md' ] && [ ! -e '$HOME/.config/herdr-mdterm' ] && [ ! -e '$B/xdg-open' ] && [ -d '$C/skills/claude-bridge' ]"
+check "nettoyer : la ligne mdterm quitte mimeapps.list, le reste est gardé" "! grep -q mdterm '$HOME/.config/mimeapps.list' && grep -q 'text/plain=a.desktop' '$HOME/.config/mimeapps.list'"
+check "nettoyer : tout est dans la sauvegarde"    "ls '$HOME'/.config/remia-tooling/sauvegarde/*/abandonnes/ctrlmajMDTerm/mdterm-open '$HOME'/.config/remia-tooling/sauvegarde/*/abandonnes/ctrlmajMDTerm/herdr-mdterm/remotes '$HOME'/.config/remia-tooling/sauvegarde/*/mimeapps.list && grep -q sauvegarde '$T/net'"
+"$R" nettoyer >/dev/null
+check "nettoyer sans nom : tous les outils abandonnés" "[ ! -e '$C/skills/claude-bridge' ] && ab \"a=={}\" "
+check "nettoyer : relancé → rien à nettoyer, hook muet" "'$R' nettoyer | grep -q 'rien à nettoyer' && [ -z \"\$(hk SessionStart)\" ]"
+printf '#!/bin/sh\n# un xdg-open sans rapport\n' > "$B/xdg-open"
+check "abandonnés : un xdg-open sans rapport n'est pas un reste" "ab \"a=={}\" && '$R' nettoyer | grep -q 'rien à nettoyer' && [ -e '$B/xdg-open' ]"
+echo x > "$B/mdlink"
+check "abandonnés : decide <outil> non → restes gardés, silence" "'$R' decide ctrlmajMDTerm non && [ -z \"\$(hk SessionStart)\" ] && ab \"len(a['ctrlmajMDTerm']['restes'])==1\""
+"$R" decide ctrlmajMDTerm oubli >/dev/null; rm -f "$B/mdlink" "$B/xdg-open"
+
 # marketplace absente : le script est copié hors de tout clone, pour qu'il ne retombe pas sur ce dépôt
 rm -rf "$M"; unset REMIA_MARKETPLACE_DIR; mkdir -p "$T/seul/a/bin"; cp "$R" "$T/seul/a/bin/"; R="$T/seul/a/bin/remia-tooling"
 for p in usec simple rename-herdr markitdown; do "$R" decide "$p" oubli >/dev/null; done

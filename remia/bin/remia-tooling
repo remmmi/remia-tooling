@@ -9,6 +9,9 @@
                                          retire ce qu'une installation à la main laisse en doublon du plugin
                                          (skills copiés, hooks de settings.json, blocs usec et markitdown de CLAUDE.md),
                                          après sauvegarde ; sans nom : tous les plugins concernés
+  remia-tooling nettoyer [--dry-run] [outil…]
+                                         retire ce que les outils abandonnés du dépôt ont laissé sur la
+                                         machine, après sauvegarde ; sans nom : tous
   remia-tooling path                     dossier du clone de la marketplace
   remia-tooling hook                     hooks SessionStart et UserPromptSubmit du plugin (événement sur stdin)
   remia-tooling maj                      rafraîchit la marketplace, met à jour les plugins installés en retard
@@ -29,7 +32,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "1.1.4"
+VERSION = "1.1.5"
 MARKET = "remia-tooling"
 HOME = os.path.expanduser("~")
 CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
@@ -266,6 +269,59 @@ def status_rows():
     return rows
 
 
+# ── outils abandonnés : ce qu'ils ont laissé sur la machine ──────────────────────────────
+# Un outil retiré du dépôt n'a plus de install.sh --uninstall à lancer : ses restes sont décrits ici.
+#   chemins     : fichiers ou dossiers, retirés s'ils existent
+#   si_contient : (fichier, texte) : le fichier n'est un reste que s'il contient ce texte
+#   lignes      : (fichier, début de ligne) : seules ces lignes sont retirées du fichier
+ABANDONNES = {
+    "ctrlmajMDTerm": {
+        "remplace_par": "herdr-ouvrir",
+        "chemins": ["~/.local/bin/mdterm-open", "~/.local/bin/herdr-open-md", "~/.local/bin/mdlink",
+                    "~/.local/share/applications/mdterm-handler.desktop", "~/.config/herdr-mdterm",
+                    "~/.cache/herdr-mdterm", "~/.cache/herdr-mdterm.log", "~/.cache/xdg-open-shim.log"],
+        "si_contient": [("~/.local/bin/xdg-open", "mdterm-open")],
+        "lignes": [("~/.config/mimeapps.list", "x-scheme-handler/mdterm=")],
+    },
+    "claudeBridge": {
+        "remplace_par": "",
+        "chemins": ["~/.claude/skills/claude-bridge"],
+    },
+}
+
+
+def chez_moi(path):
+    return os.path.join(HOME, path[2:]) if path.startswith("~/") else path
+
+
+def restes(outil):
+    """Restes présents sur cette machine : [(genre, chemin, détail)]."""
+    spec, found = ABANDONNES[outil], []
+    for c in spec.get("chemins", []):
+        if os.path.lexists(chez_moi(c)):
+            found.append(("chemin", c, ""))
+    for c, texte in spec.get("si_contient", []):
+        if os.path.isfile(chez_moi(c)) and texte in read_text(chez_moi(c)):
+            found.append(("chemin", c, ""))
+    for c, debut in spec.get("lignes", []):
+        if any(l.startswith(debut) for l in read_text(chez_moi(c)).splitlines()):
+            found.append(("ligne", c, debut))
+    return found
+
+
+def abandonnes():
+    """Outils abandonnés qui ont encore des restes ici."""
+    out = []
+    decisions = load_json(DECISIONS, {})
+    for outil, spec in ABANDONNES.items():
+        r = restes(outil)
+        if r:
+            out.append({"outil": outil, "remplace_par": spec.get("remplace_par", ""),
+                        "restes": [c + (f" (ligne {d}…)" if g == "ligne" else "") for g, c, d in r],
+                        "decision": (decisions.get(outil) or {}).get("install", "")})
+    return out
+
+
 def cmd_status(as_json):
     rows = status_rows()
     if rows is None:
@@ -277,7 +333,7 @@ def cmd_status(as_json):
             r["app"] = voxtunnel_app()
     auto = auto_update()
     if as_json:
-        print(json.dumps({"marketplace": market_dir(), "autoUpdate": auto, "plugins": rows},
+        print(json.dumps({"marketplace": market_dir(), "autoUpdate": auto, "plugins": rows, "abandonnes": abandonnes()},
                          ensure_ascii=False, indent=2))
         return 0
     age = ""
@@ -303,12 +359,16 @@ def cmd_status(as_json):
         ver = f"{r['repo'] or 'autre dépôt'} / {r['local'] or '—'}"
         print(f"  {r['plugin']:<{w}}  {ver:<19}  {r['state']}" + ("  [" + " ; ".join(notes) + "]" if notes else ""))
     print("  (colonnes : plugin, version au dépôt / installée, état)")
+    for a in abandonnes():
+        suite = f", remplacé par {a['remplace_par']}" if a["remplace_par"] else ""
+        garde = " [restes gardés à la demande]" if a["decision"] == "non" else ""
+        print(f"  abandonné : {a['outil']}{suite} ; restes sur cette machine : {', '.join(a['restes'])}{garde}")
     return 0
 
 
 def cmd_decide(name, choice):
     root = market_dir()
-    if root and name not in [n for n, _, _ in catalog(root)]:
+    if root and name not in [n for n, _, _ in catalog(root)] and name not in ABANDONNES:
         print(f"plugin inconnu : {name} (voir remia-tooling status)", file=sys.stderr)
         return 2
     decisions = load_json(DECISIONS, {})
@@ -464,6 +524,37 @@ def cmd_migrate(args):
     return 0
 
 
+def cmd_nettoyer(args):
+    dry = "--dry-run" in args
+    names = [a for a in args if not a.startswith("--")]
+    for n in names:
+        if n not in ABANDONNES:
+            print(f"outil abandonné inconnu : {n} (connus : {', '.join(ABANDONNES)})", file=sys.stderr)
+            return 2
+    mig = Migration(dry)
+    for outil in names or list(ABANDONNES):
+        for genre, c, debut in restes(outil):
+            path = chez_moi(c)
+            if genre == "ligne":
+                mig.say(f"{outil} : lignes « {debut}… » retirées de {c}")
+                if not dry:
+                    mig.save(path)
+                    gardees = [l for l in read_text(path).splitlines(keepends=True) if not l.startswith(debut)]
+                    with open(path, "w") as f:
+                        f.writelines(gardees)
+            else:
+                mig.say(f"{outil} : {c} déplacé dans la sauvegarde")
+                if not dry:
+                    dest = os.path.join(mig.backup, "abandonnes", outil)
+                    os.makedirs(dest, exist_ok=True)
+                    shutil.move(path, os.path.join(dest, os.path.basename(path)))
+    if not mig.done:
+        print("rien à nettoyer : aucun reste d'outil abandonné sur cette machine")
+    elif not dry:
+        print(f"sauvegarde : {tilde(mig.backup)}")
+    return 0
+
+
 # ── hooks ─────────────────────────────────────────────────────────────────────────────────
 def updates_since_last_session(rows):
     """Plugins dont la version installée a changé depuis le dernier démarrage : ["x 1.0.0 → 1.1.0"]."""
@@ -559,9 +650,11 @@ def session_notice():
     old = [f"{r['plugin']} ({', '.join(r['legacy'])})" for r in rows
            if r["legacy"] and (r["local"] or r["decision"] != "non")]
     auto = auto_update()
-    if not new and not gone and not old and not updated and auto:
+    dead = [a["outil"] + (f" (remplacé par {a['remplace_par']})" if a["remplace_par"] else "")
+            + f" : {len(a['restes'])} reste(s)" for a in abandonnes() if a["decision"] != "non"]
+    if not new and not gone and not old and not updated and not dead and auto:
         return ""
-    if updated and not new and not gone and not old and auto:
+    if updated and not new and not gone and not old and not dead and auto:
         return ("[remia-tooling] Plugins mis à jour depuis la dernière session : " + " ; ".join(updated) +
                 ". Le dire en UNE seule ligne au début de ta première réponse, sans rien demander.")
     parts = ["[remia-tooling]"]
@@ -575,6 +668,11 @@ def session_notice():
         parts.append("Plugins de la marketplace jamais proposés sur cette machine : " + " ; ".join(new) + ".")
     if old:
         parts.append("Installations à la main à migrer vers leur plugin : " + " ; ".join(old) + ".")
+    if dead:
+        parts.append("Restes d'outils abandonnés du dépôt sur cette machine : " + " ; ".join(dead) + ". "
+                     "Proposer de les retirer : montrer `remia-tooling nettoyer --dry-run`, puis avec accord "
+                     "`remia-tooling nettoyer` (tout part dans une sauvegarde) ; refus : "
+                     "`remia-tooling decide <outil> non`.")
     if not auto:
         parts.append("La mise à jour automatique de la marketplace remia-tooling est coupée : "
                      "les plugins ne se mettront pas à jour seuls.")
@@ -634,6 +732,8 @@ def main(argv):
         return cmd_decide(argv[2], argv[3])
     if cmd == "migrate":
         return cmd_migrate(argv[2:])
+    if cmd == "nettoyer":
+        return cmd_nettoyer(argv[2:])
     if cmd == "path":
         root = market_dir()
         print(root or "")

@@ -7,7 +7,7 @@ description: >
   Déclenche sur toute mention de remia-tooling ou "remia", "mes tools", "mes outils du dépôt",
   "qu'est-ce qui est à jour", "installe <outil du dépôt>", "mets à jour mes outils", "migre cette
   machine", et sur un message [remia-tooling] injecté par un hook.
-version: 1.1.4
+version: 1.1.5
 ---
 
 # remia-tooling
@@ -41,6 +41,7 @@ Les refus mémorisés ne sont rappelés que si l'utilisateur demande tout.
 | installé (voxtunnel) | la version se lit dans un autre dépôt | rien ; l'état de l'application est donné à part |
 | local plus récent | plugin chargé depuis un clone de travail | rien |
 | `à la main : …` | restes d'une installation d'avant les plugins | proposer la migration (§3) |
+| ligne `abandonné : <outil>` | l'outil a été retiré du dépôt, ses restes sont encore sur cette machine | proposer le retrait (§6) |
 
 Ligne « mise à jour automatique : NON » : le dire. Sans elle, la machine ne suit plus le dépôt.
 La rétablir : `/plugin` → Marketplaces → remia-tooling → Enable auto-update (ou relancer `bootstrap.sh`).
@@ -127,3 +128,20 @@ Avec accord, depuis le clone de la marketplace :
 
 `simple` ne pose rien hors de `~/.config/remia-tooling/simple/` (profil et journal, à garder sauf demande).
 Ne pas lancer ces commandes pour un plugin encore actif : il se remettrait en place au démarrage suivant.
+
+## 6. Retirer les restes d'un outil abandonné
+
+Un outil retiré du dépôt (par exemple `ctrlmajMDTerm`, remplacé par le plugin `herdr-ouvrir`) laisse
+sur chaque machine ce qu'il y avait posé. `status` et le hook de démarrage le signalent. Le proposer
+une fois, en disant par quoi l'outil est remplacé s'il l'est :
+
+```bash
+remia-tooling nettoyer --dry-run     # montrer la liste à l'utilisateur
+remia-tooling nettoyer               # avec accord ; ou : remia-tooling nettoyer <outil>
+```
+
+Tout part dans `~/.config/remia-tooling/sauvegarde/<date>/` (fichiers déplacés, fichiers partagés
+copiés avant qu'on en retire une ligne) : le dire, c'est ce qui permet de revenir en arrière.
+Refus : `remia-tooling decide <outil> non`, les restes sont gardés et le rappel cesse.
+Si l'outil est remplacé par un plugin qui n'est pas installé ici, proposer ce plugin dans la même
+question.
