@@ -1,6 +1,6 @@
 {
   "name": "herdr-ouvrir",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ouvrir sur le poste de travail les fichiers que Claude cite dans un pane herdr : Ctrl+Maj+clic sur une adresse file://machine/chemin, ou liste des fichiers cités sur prefix+f ; marche en herdr local, --remote et mode machine ; les serveurs sont ceux de ~/.ssh/config.",
   "author": { "name": "remmmi" },
   "dependencies": ["remia"]

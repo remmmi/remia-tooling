@@ -6,7 +6,7 @@ description: >
   n'ouvre pas le fichier », « ctrl+maj+clic ne marche pas », « ouvre ce fichier sur mon poste », « la liste
   des fichiers cités », « herdr-ouvrir », « le .md ne s'ouvre pas dans Obsidian », « machine inconnue »
   dans une notification, et pour installer, vérifier ou retirer le plugin sur un poste ou un serveur.
-version: 1.0.0
+version: 1.0.1
 ---
 
 # herdr-ouvrir

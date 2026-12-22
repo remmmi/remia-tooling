@@ -25,6 +25,12 @@ poste, Échap pour fermer. Sur le poste, Entrée ouvre le fichier. Sur un serveu
 d'atteindre le poste depuis le popup : Entrée affiche l'adresse seule sur sa ligne, prête pour le
 Ctrl+Maj+clic, et la met dans le presse-papier.
 
+**Adresse sans nom de machine.** `file:///chemin` ou un chemin complet nu (les lignes Read, Write et
+Edit de Claude Code, un Claude qui oublie le nom) : si le fichier n'est pas sur le poste, le relais pose
+la question à tous les hôtes acceptés en même temps, 7 secondes au plus. Un seul le possède : il est
+copié et ouvert. Plusieurs le possèdent : rien n'est ouvert, la notification les nomme. Le clic marche
+donc aussi vers un serveur où le plugin n'est pas installé.
+
 Un suffixe `:ligne` est transmis à Sublime Text quand c'est l'application par défaut du fichier.
 
 ## Installer
@@ -117,4 +123,5 @@ raccourci). Le cache et le dossier `_herdr/` du coffre restent : `rm -r ~/.cache
 
 | Version | Changement |
 |---|---|
+| 1.0.1 | Adresse sans nom de machine (`file:///chemin`, chemin nu) introuvable sur le poste : cherchée sur les hôtes, ouverte si un seul la possède. La consigne interdit `file:///`. |
 | 1.0.0 | Première version : consigne `file://machine/chemin`, relais du clic, liste sur `prefix+f`. Remplace `ctrlmajMDTerm`. |

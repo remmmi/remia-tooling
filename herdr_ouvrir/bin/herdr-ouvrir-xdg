@@ -3,7 +3,7 @@
 # Le terminal graphique appelle « xdg-open <texte> » sur un Ctrl+Maj+clic. Une adresse file:// ou un
 # chemin part au relais herdr-ouvrir ; s'il n'y trouve pas de fichier, et pour tout le reste (URL web,
 # obsidian://, plusieurs arguments), le vrai xdg-open reçoit les arguments inchangés.
-VERSION="1.0.0"
+VERSION="1.0.1"
 REAL="${HERDR_OUVRIR_VRAI_XDG:-/usr/bin/xdg-open}"; [ -x "$REAL" ] || REAL=/bin/xdg-open
 RELAIS="$(CDPATH= cd -- "$(dirname "$0")" && pwd)/herdr-ouvrir"
 if [ $# -eq 1 ] && [ -x "$RELAIS" ]; then

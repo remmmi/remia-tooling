@@ -11,7 +11,7 @@
 #
 # Variables (autotest) : HERDR_OUVRIR_HOSTNAME, HERDR_OUVRIR_VRAI_XDG, HERDR_OUVRIR_SSH_CONFIG.
 
-VERSION="1.0.0"
+VERSION="1.0.1"
 set -u
 CACHE="$HOME/.cache/herdr-ouvrir"
 LOG="$CACHE/relais.log"
@@ -154,7 +154,8 @@ ouvrir_local() {
     fi
     [ -e "$c" ] && { c=$(realpath -m -- "$c"); ouvrir_fichier "$c" "$V_LIGNE" local "$c"; return 0; }
   done < <(variantes "$A_CHEMIN")
-  pas_pour_moi "fichier introuvable sur ce poste : $A_CHEMIN"
+  [ -z "$A_MACHINE" ] && chercher_partout && return 0
+  pas_pour_moi "fichier introuvable sur ce poste ni sur un serveur : $A_CHEMIN"
 }
 
 # ── autres machines : seulement les hôtes de ~/.ssh/config, règle de scpsend
@@ -220,8 +221,46 @@ for f in "$1"*; do [ -f "$f" ] && { n=$((n+1)); u=$f; }; done
 if [ "$n" -eq 1 ]; then printf "F %s %s\n" "$(stat -c %s -- "$u")" "$u"; else printf "N %s\n" "$n"; fi
 '
 
+# Adresse sans nom de machine (file:///chemin, ou chemin nu) introuvable sur ce poste : la question est
+# posée à tous les hôtes en même temps, 7 s au plus. Un seul le possède : il est ouvert. Plusieurs : refus.
+# Seul le chemin exact compte ici, pas de complément d'un début de chemin.
+SONDE_EXACTE='
+for c in "$@"; do
+  [ -f "$c" ] && { printf "F %s %s\n" "$(stat -c %s -- "$c")" "$c"; exit 0; }
+done
+echo "N 0"
+'
+chercher_partout() {
+  local d h i=0 cmd c rep trouves=() noms=() lignes=()
+  cmd="bash -c $(printf '%q' "$SONDE_EXACTE") _"
+  while IFS= read -r c; do
+    avec_ligne "$c"
+    [[ "$V_CHEMIN" == /* ]] && ! a_un_recul "$V_CHEMIN" || continue
+    [ -z "$A_LIGNE" ] && [ -n "$V_LIGNE" ] && A_LIGNE=$V_LIGNE
+    cmd+=" $(printf '%q' "$V_CHEMIN")"; i=$((i+1))
+  done < <(variantes "$A_CHEMIN")
+  [ "$i" -gt 0 ] || return 1
+  d=$(mktemp -d) || return 1
+  i=0
+  while IFS= read -r h; do
+    noms[i]=$h
+    ( timeout 7 "${SSH[@]}" "$h" "$cmd" 2>/dev/null | head -n 1 > "$d/$i" ) &
+    i=$((i+1))
+  done < <(hotes)
+  wait
+  for i in "${!noms[@]}"; do
+    rep=$(cat "$d/$i" 2>/dev/null)
+    [ "${rep%% *}" = F ] && { trouves+=("${noms[i]}"); lignes+=("${rep#F }"); }
+  done
+  rm -rf "$d"
+  [ ${#trouves[@]} -gt 0 ] || return 1
+  [ ${#trouves[@]} -eq 1 ] || echec "fichier présent sur plusieurs serveurs (${trouves[*]}) : préciser file://<nom>$A_CHEMIN"
+  journal "  sans nom de machine : trouvé sur ${trouves[0]}"
+  rapatrier "${trouves[0]}" "${lignes[0]%% *}" "${lignes[0]#* }"
+}
+
 ouvrir_distant() {
-  local hote cmd c rep genre taille chemin dest rc
+  local hote cmd c rep genre taille chemin rc
   a_un_recul "$A_CHEMIN" && echec "chemin refusé (contient ..) : $A_CHEMIN"
   hote=$(hote_connu "$A_MACHINE"); rc=$?
   if [ "$rc" -eq 1 ]; then apprendre "$A_MACHINE"; hote=$(hote_connu "$A_MACHINE"); rc=$?; fi
@@ -242,6 +281,12 @@ ouvrir_distant() {
        echec "adresse incomplète, ${rep#N } fichiers commencent ainsi sur $hote : $A_CHEMIN" ;;
     *) echec "$hote ne répond pas" ;;
   esac
+  rapatrier "$hote" "$taille" "$chemin"
+}
+
+# rapatrier <hôte> <octets> <chemin> : copie le fichier dans le cache et l'ouvre
+rapatrier() {
+  local hote=$1 taille=$2 chemin=$3 dest
   [ "$taille" -le "$MAX_OCTETS" ] 2>/dev/null || echec "fichier de plus de 50 Mo sur $hote : $chemin"
   case "$(minuscules "$chemin")" in *.desktop|*.appimage) echec "type refusé (lanceur ou programme) : $chemin" ;; esac
   find "$CACHE" -type f -mtime +7 ! -name relais.log ! -name machines -delete 2>/dev/null

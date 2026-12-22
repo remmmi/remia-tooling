@@ -70,7 +70,9 @@ h=$1; shift
 echo "$h $*" >> "$HOME/ssh.log"
 [ "$h" = mort ] && { sleep 30; exit 255; }
 [ -f "$HOME/noms/$h" ] || exit 255
-FAUX_NOM=$(cat "$HOME/noms/$h") exec bash -c "$*"
+# /seulement-distant/ n'existe sur aucun disque local : chaque hôte en a sa propre version
+cmd=$*; cmd=${cmd//\/seulement-distant\//$HOME/d-$h/}
+FAUX_NOM=$(cat "$HOME/noms/$h") exec bash -c "$cmd"
 SH
 printf '#!/usr/bin/env bash\necho "${FAUX_NOM:-poste}"\n' > "$F/hostname"
 chmod +x "$F/ssh" "$F/hostname"
@@ -231,6 +233,21 @@ case "$*" in "server reload-config") echo '{"result":{"diagnostics":["avertissem
 SH
 cp "$T/conf-origine" "$CF"
 check "revue 7 : diagnostic déjà présent, raccourci posé quand même" 'bash "$I" && grep -q "^key = \"prefix+f\"" "$CF"'
+
+# ── chemin sans nom de machine, introuvable sur le poste : cherché sur les hôtes
+mkdir -p "$HOME/d-alpha" "$HOME/d-beta"; echo de-beta > "$HOME/d-beta/x.txt"; echo x > "$HOME/d-alpha/commun.txt"; echo x > "$HOME/d-beta/commun.txt"
+raz; debut=$(date +%s)
+check "sans machine : file:/// trouvé sur un seul hôte, ouvert" '"$R" "file:///seulement-distant/x.txt" && vu "xdg-open [$HOME/.cache/herdr-ouvrir/beta$HOME/d-beta/x.txt]" && grep -q "trouvé sur beta" "$RL"'
+check "sans machine : pas bloqué par l hôte mort (< 9 s)" '[ $(( $(date +%s) - debut )) -lt 9 ]'
+raz; check "sans machine : chemin nu, même recherche"  '"$R" --essayer "/seulement-distant/x.txt" && vu "xdg-open ["'
+raz; check "sans machine : présent sur deux hôtes, refus" '"$R" "/seulement-distant/commun.txt"; [ $? -eq 1 ] && pas_vu "xdg-open" && grep -q "plusieurs" "$RL"'
+raz; check "sans machine : nulle part, --essayer rend 3" '"$R" --essayer "/seulement-distant/absent.txt"; [ $? -eq 3 ] && pas_vu "xdg-open"'
+raz; check "sans machine : début de chemin non complété"  '"$R" --essayer "/seulement-distant/x.t"; [ $? -eq 3 ]'
+n=$(wc -l < "$SL")
+raz; check "sans machine : chemin relatif, aucun hôte contacté" '"$R" --essayer "docs/nulle-part.txt"; [ $? -eq 3 ] && [ "$(wc -l < "$SL")" = "$n" ]'
+raz; check "sans machine : présent sur le poste, aucun hôte contacté" '"$R" "$D/a.txt" && [ "$(wc -l < "$SL")" = "$n" ]'
+raz; check "sans machine : .. jamais envoyé aux hôtes" '"$R" --essayer "/seulement-distant/../seulement-distant/x.txt"; [ $? -ne 0 ] && [ "$(wc -l < "$SL")" = "$n" ]'
+check "consigne : interdit la forme sans nom"      'HERDR_ENV=1 HERDR_OUVRIR_HOSTNAME=srv1 bash "$CS" | grep -qF "file:///"'
 
 [ -n "${DEBUG:-}" ] && { cat "$HOME/.cache/herdr-ouvrir/relais.log" | tail -30; }
 echo; echo "$ok ok, $ko KO"; [ "$ko" -eq 0 ]
