@@ -18,7 +18,7 @@ import sys
 import time
 import urllib.parse
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 AUTRE_URL = re.compile(r"\b(?!file://)[A-Za-z][A-Za-z0-9+.-]*://\S+")
 JETON = re.compile(
     r"file://[^\s'\"`<>()\[\]]+"

@@ -11,7 +11,7 @@
 #
 # Variables (autotest) : HERDR_OUVRIR_HOSTNAME, HERDR_OUVRIR_VRAI_XDG, HERDR_OUVRIR_SSH_CONFIG.
 
-VERSION="1.0.1"
+VERSION="1.0.2"
 set -u
 CACHE="$HOME/.cache/herdr-ouvrir"
 LOG="$CACHE/relais.log"
@@ -191,7 +191,7 @@ hote_connu() {
 
 # apprendre <nom> : demande son nom à chaque hôte, en parallèle ; rend la main dès que <nom> est trouvé, 7 s au plus
 apprendre() {
-  local h i pids=()
+  local h i p vivant pids=()
   mkdir -p "$CACHE"; touch "$MACHINES"
   while IFS= read -r h; do
     ( n=$(timeout 7 "${SSH[@]}" "$h" hostname 2>/dev/null | head -n 1 | tr -d '\r' | tr '[:upper:]' '[:lower:]')
@@ -200,7 +200,10 @@ apprendre() {
   done < <(hotes)
   for i in $(seq 1 35); do
     hote_connu "$1" >/dev/null; [ $? -ne 1 ] && break
-    kill -0 "${pids[@]}" 2>/dev/null || { sleep 0.1; break; }
+    # s'arrêter quand plus aucun ssh ne tourne (kill -0 sur toute la liste échoue dès qu'un seul a fini :
+    # un hôte qui refuse vite faisait abandonner les autres avant leur réponse)
+    vivant=0; for p in "${pids[@]}"; do kill -0 "$p" 2>/dev/null && { vivant=1; break; }; done
+    [ "$vivant" -eq 1 ] || { sleep 0.1; break; }
     sleep 0.2
   done
   [ ${#pids[@]} -eq 0 ] || kill "${pids[@]}" 2>/dev/null

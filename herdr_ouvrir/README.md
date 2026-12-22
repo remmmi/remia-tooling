@@ -123,5 +123,6 @@ raccourci). Le cache et le dossier `_herdr/` du coffre restent : `rm -r ~/.cache
 
 | Version | Changement |
 |---|---|
+| 1.0.2 | Apprentissage des noms de machine : le relais attend la réponse de tous les hôtes (7 s au plus) au lieu d'abandonner dès qu'un seul a fini ; un hôte qui refuse vite ne fait plus rater les autres (« machine inconnue »). |
 | 1.0.1 | Adresse sans nom de machine (`file:///chemin`, chemin nu) introuvable sur le poste : cherchée sur les hôtes, ouverte si un seul la possède. La consigne interdit `file:///`. |
 | 1.0.0 | Première version : consigne `file://machine/chemin`, relais du clic, liste sur `prefix+f`. Remplace `ctrlmajMDTerm`. |
