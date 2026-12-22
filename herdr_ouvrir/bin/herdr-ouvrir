@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# herdr-ouvrir : ouvrir sur ce poste un fichier cité dans un pane herdr, où qu'il soit.
+#
+#   herdr-ouvrir <texte>             ouvre ; 0 = ouvert, 1 = refusé ou en échec (notification + journal)
+#   herdr-ouvrir --essayer <texte>   pareil, mais 3 = ce texte n'est pas un fichier que je trouve
+#   herdr-ouvrir --analyser <texte>  écrit machine<TAB>chemin<TAB>ligne, ou sort en code 3
+#   herdr-ouvrir --hotes             les hôtes de ~/.ssh/config que le relais accepte de contacter
+#
+# <texte> : file://<machine>/chemin, file:///chemin, ou un chemin ; suffixe :ligne[:col] toléré.
+# Journal : ~/.cache/herdr-ouvrir/relais.log
+#
+# Variables (autotest) : HERDR_OUVRIR_HOSTNAME, HERDR_OUVRIR_VRAI_XDG, HERDR_OUVRIR_SSH_CONFIG.
+
+VERSION="1.0.0"
+set -u
+CACHE="$HOME/.cache/herdr-ouvrir"
+LOG="$CACHE/relais.log"
+VRAI_XDG="${HERDR_OUVRIR_VRAI_XDG:-/usr/bin/xdg-open}"
+[ -x "$VRAI_XDG" ] || VRAI_XDG=/bin/xdg-open
+ESSAYER=0
+RECU=""
+
+journal() { mkdir -p "$CACHE"; printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$LOG"; }
+echec() {
+  journal "  ECHEC : $*"
+  command -v notify-send >/dev/null 2>&1 && notify-send -a herdr-ouvrir "Fichier non ouvert" "$*" 2>/dev/null
+  exit 1
+}
+# pas pour moi : code 3 avec --essayer (l'appelant passe la main), échec visible sinon
+pas_pour_moi() { if [ "$ESSAYER" = 1 ]; then journal "  -- passe la main : $*"; exit 3; fi; echec "$*"; }
+lancer() { setsid -f "$@" >/dev/null 2>&1 </dev/null; }
+minuscules() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+# sous <dossier> <chemin> : vrai si le chemin, une fois résolu, reste dans le dossier
+sous() { case "$(realpath -m -- "$2")/" in "$(realpath -m -- "$1")"/*) return 0 ;; *) return 1 ;; esac; }
+a_un_recul() { case "/$1/" in */../*) return 0 ;; *) return 1 ;; esac; }
+REFUS_MIME='^application/(x-desktop|x-executable|x-pie-executable|x-sharedlib|x-elf|vnd\.appimage|x-iso9660-appimage|x-java-archive|x-msdownload|x-ms-dos-executable|x-msi|vnd\.debian\.binary-package|x-rpm)$'
+url_encode() { python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
+
+# analyser <texte> : remplit A_MACHINE A_CHEMIN A_LIGNE ; 3 si le texte n'est pas un fichier
+analyser() {
+  local t=$1
+  t="${t#"${t%%[![:space:]]*}"}"; t="${t%"${t##*[![:space:]]}"}"
+  A_MACHINE=""; A_CHEMIN=""; A_LIGNE=""
+  [ -n "$t" ] || return 3
+  if [[ "$t" =~ ^[A-Za-z][A-Za-z0-9+.-]*:// ]]; then
+    [[ "$t" == file://* ]] || return 3
+    t="${t#file://}"
+    A_MACHINE="${t%%/*}"
+    [ "$A_MACHINE" = "$t" ] && return 3
+    t="/${t#*/}"
+    t="$(printf '%b' "${t//%/\\x}")"
+  fi
+  if [[ "$t" =~ ^(.*[^:0-9]):([0-9]+)(:[0-9]+)?$ ]]; then t="${BASH_REMATCH[1]}"; A_LIGNE="${BASH_REMATCH[2]}"; fi
+  case "$t" in "~/"*) t="$HOME/${t#"~/"}" ;; esac
+  A_CHEMIN="$t"
+}
+
+nom_poste() { minuscules "${HERDR_OUVRIR_HOSTNAME:-$(hostname)}"; }
+est_ce_poste() {
+  local m p; m=$(minuscules "$1"); p=$(nom_poste)
+  [ -z "$m" ] || [ "$m" = localhost ] || [ "$m" = "$p" ] || [ "${m%%.*}" = "${p%%.*}" ]
+}
+
+# variantes <chemin> : le chemin, puis sans ponctuation collée (un texte cliqué en embarque souvent)
+variantes() {
+  local c=$1 d
+  printf '%s\n' "$c"
+  d="$c"
+  local avant
+  while :; do
+    avant=$d
+    case "${d:0:1}" in "("|"<"|"["|"'"|'"'|'`') d="${d:1}" ;; esac
+    case "${d: -1}" in ")"|">"|"]"|"'"|'"'|'`'|"."|","|";"|":") d="${d%?}" ;; esac
+    [ "$d" = "$avant" ] && break
+  done
+  [ "$d" = "$c" ] || printf '%s\n' "$d"
+}
+
+# coffres Obsidian déclarés, un par ligne, ceux dont le dossier existe
+coffres_obsidian() {
+  python3 - "$HOME/.config/obsidian/obsidian.json" <<'PY' 2>/dev/null
+import json, os, sys
+for v in json.load(open(sys.argv[1])).get("vaults", {}).values():
+    p = v.get("path", "")
+    if p and os.path.isdir(p):
+        print(p)
+PY
+}
+
+# ouvrir_md <fichier> <origine> <chemin d'origine> : dans Obsidian, par copie dans <coffre>/_herdr/ si hors coffre
+ouvrir_md() {
+  local f=$1 origine=$2 chemin=$3 coffres premier c dest
+  coffres=$(coffres_obsidian)
+  [ -n "$coffres" ] || { lancer "$VRAI_XDG" "$f"; return; }
+  while IFS= read -r c; do
+    case "$f" in "$c"/*) lancer "$VRAI_XDG" "obsidian://open?path=$(url_encode "$f")"; return ;; esac
+  done <<< "$coffres"
+  premier=$(printf '%s\n' "$coffres" | head -n 1)
+  dest="$premier/_herdr/$origine$chemin"
+  sous "$premier/_herdr" "$dest" || echec "chemin refusé (sort du dossier de copie) : $chemin"
+  mkdir -p "$(dirname "$dest")" && cp -f -- "$f" "$dest" && chmod 600 "$dest" || echec "copie impossible dans le coffre Obsidian : $dest"
+  find "$premier/_herdr" -type f -mtime +7 -delete 2>/dev/null
+  find "$premier/_herdr" -mindepth 1 -type d -empty -delete 2>/dev/null
+  lancer "$VRAI_XDG" "obsidian://open?path=$(url_encode "$dest")"
+}
+
+# ouvrir_fichier <fichier sur ce poste> <ligne> <origine> <chemin d'origine>
+ouvrir_fichier() {
+  local f=$1 ligne=$2 origine=$3 chemin=$4 bas
+  bas=$(minuscules "$f")
+  case "$bas" in *.desktop|*.appimage) echec "type refusé (lanceur ou programme) : $chemin" ;; esac
+  if [ -f "$f" ] && [[ "$(xdg-mime query filetype "$f" 2>/dev/null)" =~ $REFUS_MIME ]]; then
+    echec "type refusé (lanceur ou programme) : $chemin"
+  fi
+  journal "  -> ouvre $f${ligne:+ ligne $ligne}"
+  case "$bas" in *.md|*.markdown) ouvrir_md "$f" "$origine" "$chemin"; return ;; esac
+  if [ -n "$ligne" ] && [ -f "$f" ] && command -v subl >/dev/null 2>&1; then
+    case "$(xdg-mime query default "$(xdg-mime query filetype "$f" 2>/dev/null)" 2>/dev/null)" in
+      sublime*) lancer subl "$f:$ligne"; return ;;
+    esac
+  fi
+  lancer "$VRAI_XDG" "$f"
+}
+
+# dossier de travail du pane actif du herdr de ce poste, pour un chemin relatif cliqué
+cwd_pane_actif() {
+  command -v herdr >/dev/null 2>&1 || return 1
+  timeout 3 herdr api snapshot 2>/dev/null | python3 -c '
+import json, sys
+for p in json.load(sys.stdin)["result"]["snapshot"]["panes"]:
+    if p.get("focused") and p.get("cwd"):
+        print(p["cwd"]); break
+else:
+    sys.exit(1)' 2>/dev/null
+}
+
+# avec_ligne <variante> : remplit V_CHEMIN V_LIGNE (la ligne peut n'apparaître qu'une fois la ponctuation retirée)
+avec_ligne() {
+  V_CHEMIN=$1; V_LIGNE=$A_LIGNE
+  if [ -z "$V_LIGNE" ] && [[ "$1" =~ ^(.*[^:0-9]):([0-9]+)(:[0-9]+)?$ ]]; then V_CHEMIN="${BASH_REMATCH[1]}"; V_LIGNE="${BASH_REMATCH[2]}"; fi
+}
+
+ouvrir_local() {
+  local v c base=""
+  while IFS= read -r v; do
+    avec_ligne "$v"; c=$V_CHEMIN
+    if [[ "$c" != /* ]]; then
+      if [ -e "$PWD/$c" ]; then
+        c=$(realpath -m -- "$PWD/$c")
+      else
+        [ -n "$base" ] || base=$(cwd_pane_actif) || continue
+        c=$(realpath -m -- "$base/$c")
+      fi
+    fi
+    [ -e "$c" ] && { c=$(realpath -m -- "$c"); ouvrir_fichier "$c" "$V_LIGNE" local "$c"; return 0; }
+  done < <(variantes "$A_CHEMIN")
+  pas_pour_moi "fichier introuvable sur ce poste : $A_CHEMIN"
+}
+
+# ── autres machines : seulement les hôtes de ~/.ssh/config, règle de scpsend
+SSH_CONFIG="${HERDR_OUVRIR_SSH_CONFIG:-$HOME/.ssh/config}"
+EXCLURE="$HOME/.config/remia-tooling/scpsend/exclure"
+MACHINES="$CACHE/machines"
+MAX_OCTETS=$((50 * 1024 * 1024))
+SSH=(ssh -o BatchMode=yes -o ConnectTimeout=6)
+
+hotes() {
+  [ -r "$SSH_CONFIG" ] || return 0
+  awk 'tolower($1)=="host" {print $2}' "$SSH_CONFIG" \
+    | grep -v '[*?!]' | grep -Ev '^(github\.com|gitlab\.com|bitbucket\.org)$' \
+    | { if [ -r "$EXCLURE" ]; then grep -vxF -f <(grep -v '^[[:space:]]*\(#\|$\)' "$EXCLURE"); else cat; fi; } \
+    | awk '!seen[$0]++'
+}
+
+# hote_connu <nom> : l'hôte gardé pour ce nom, s'il est encore retenu. Égalité sans casse ; un nom court ne
+# vaut pour un nom complet que si l'un des deux n'a pas de domaine. 1 = inconnu, 2 = plusieurs hôtes.
+hote_connu() {
+  local m n h trouves
+  m=$(minuscules "$1")
+  [ -r "$MACHINES" ] || return 1
+  trouves=$(while IFS=$'\t' read -r n h; do
+    if [ "$n" = "$m" ] || { [ "${n%%.*}" = "${m%%.*}" ] && { [ "$n" = "${n%%.*}" ] || [ "$m" = "${m%%.*}" ]; }; }; then
+      hotes | grep -qxF -- "$h" && printf '%s\n' "$h"
+    fi
+  done < "$MACHINES" | awk '!vu[$0]++')
+  [ -n "$trouves" ] || return 1
+  [ "$(printf '%s\n' "$trouves" | wc -l)" -eq 1 ] || return 2
+  printf '%s\n' "$trouves"
+}
+
+# apprendre <nom> : demande son nom à chaque hôte, en parallèle ; rend la main dès que <nom> est trouvé, 7 s au plus
+apprendre() {
+  local h i pids=()
+  mkdir -p "$CACHE"; touch "$MACHINES"
+  while IFS= read -r h; do
+    ( n=$(timeout 7 "${SSH[@]}" "$h" hostname 2>/dev/null | head -n 1 | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+      [ -n "$n" ] && ! grep -qxF -- "$n"$'\t'"$h" "$MACHINES" && printf '%s\t%s\n' "$n" "$h" >> "$MACHINES" ) &
+    pids+=($!)
+  done < <(hotes)
+  for i in $(seq 1 35); do
+    hote_connu "$1" >/dev/null; [ $? -ne 1 ] && break
+    kill -0 "${pids[@]}" 2>/dev/null || { sleep 0.1; break; }
+    sleep 0.2
+  done
+  [ ${#pids[@]} -eq 0 ] || kill "${pids[@]}" 2>/dev/null
+  wait 2>/dev/null
+}
+
+# Exécuté sur la machine distante, arguments = chemins candidats. Rend « F <octets> <chemin> » pour un
+# fichier, « D <chemin> » pour un dossier, « N <nombre> » sinon. Si aucun candidat n'existe, le premier
+# est pris pour un début de chemin (adresse coupée au bord de la ligne) : un seul fichier qui commence
+# ainsi dans son dossier est retenu.
+SONDE='
+for c in "$@"; do
+  [ -d "$c" ] && { printf "D %s\n" "$c"; exit 0; }
+  [ -f "$c" ] && { printf "F %s %s\n" "$(stat -c %s -- "$c")" "$c"; exit 0; }
+done
+n=0
+for f in "$1"*; do [ -f "$f" ] && { n=$((n+1)); u=$f; }; done
+if [ "$n" -eq 1 ]; then printf "F %s %s\n" "$(stat -c %s -- "$u")" "$u"; else printf "N %s\n" "$n"; fi
+'
+
+ouvrir_distant() {
+  local hote cmd c rep genre taille chemin dest rc
+  a_un_recul "$A_CHEMIN" && echec "chemin refusé (contient ..) : $A_CHEMIN"
+  hote=$(hote_connu "$A_MACHINE"); rc=$?
+  if [ "$rc" -eq 1 ]; then apprendre "$A_MACHINE"; hote=$(hote_connu "$A_MACHINE"); rc=$?; fi
+  [ "$rc" -ne 2 ] || echec "nom de machine ambigu : plusieurs hôtes de ~/.ssh/config se nomment $A_MACHINE"
+  [ "$rc" -eq 0 ] || echec "machine inconnue : $A_MACHINE (aucun hôte de ~/.ssh/config ne porte ce nom)"
+  journal "  machine $A_MACHINE = hôte $hote"
+  cmd="bash -c $(printf '%q' "$SONDE") _"
+  while IFS= read -r c; do
+    avec_ligne "$c"; [ -z "$A_LIGNE" ] && [ -n "$V_LIGNE" ] && A_LIGNE=$V_LIGNE
+    cmd+=" $(printf '%q' "$V_CHEMIN")"
+  done < <(variantes "$A_CHEMIN")
+  rep=$("${SSH[@]}" "$hote" "$cmd" 2>/dev/null | head -n 1) || true
+  genre=${rep%% *}
+  case "$genre" in
+    F) rep=${rep#F }; taille=${rep%% *}; chemin=${rep#* } ;;
+    D) echec "c'est un dossier, sur $hote : ${rep#D }" ;;
+    N) [ "${rep#N }" = 0 ] && echec "fichier introuvable sur $hote : $A_CHEMIN"
+       echec "adresse incomplète, ${rep#N } fichiers commencent ainsi sur $hote : $A_CHEMIN" ;;
+    *) echec "$hote ne répond pas" ;;
+  esac
+  [ "$taille" -le "$MAX_OCTETS" ] 2>/dev/null || echec "fichier de plus de 50 Mo sur $hote : $chemin"
+  case "$(minuscules "$chemin")" in *.desktop|*.appimage) echec "type refusé (lanceur ou programme) : $chemin" ;; esac
+  find "$CACHE" -type f -mtime +7 ! -name relais.log ! -name machines -delete 2>/dev/null
+  find "$CACHE" -mindepth 1 -type d -empty -delete 2>/dev/null
+  [[ "$chemin" == /* ]] && ! a_un_recul "$chemin" || echec "chemin refusé, rendu par $hote : $chemin"
+  dest="$CACHE/$hote$chemin"
+  sous "$CACHE/$hote" "$dest" || echec "chemin refusé (sort du dossier de copie) : $chemin"
+  mkdir -p "$(dirname "$dest")" || echec "dossier de copie impossible : $dest"
+  rm -f -- "$dest"
+  ( umask 077; "${SSH[@]}" "$hote" "cat -- $(printf '%q' "$chemin")" > "$dest" 2>/dev/null ) \
+    || { rm -f -- "$dest"; echec "copie en échec depuis $hote : $chemin"; }
+  chmod 600 "$dest"
+  ouvrir_fichier "$dest" "$A_LIGNE" "$hote" "$chemin"
+}
+
+principal() {
+  RECU=$1
+  journal "recu=[$RECU]"
+  analyser "$RECU" || pas_pour_moi "pas une adresse de fichier"
+  if est_ce_poste "$A_MACHINE"; then ouvrir_local; else ouvrir_distant; fi
+}
+
+
+case "${1:-}" in
+  --version) echo "herdr-ouvrir $VERSION" ;;
+  --analyser) analyser "${2:-}" || exit 3; printf '%s\t%s\t%s\n' "$A_MACHINE" "$A_CHEMIN" "$A_LIGNE" ;;
+  --hotes) hotes ;;
+  --essayer) ESSAYER=1; principal "${2:-}" ;;
+  ""|-h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) principal "$1" ;;
+esac

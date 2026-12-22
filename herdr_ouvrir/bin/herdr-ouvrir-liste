@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""herdr-ouvrir-liste : la liste des fichiers cités dans le pane herdr actif.
+
+  herdr-ouvrir-liste                  interface (lancée par le raccourci herdr, dans un popup)
+  herdr-ouvrir-liste --extraire <cwd> lit un texte sur l'entrée standard, écrit les fichiers cités qui
+                                      existent, le plus récemment cité en premier
+  herdr-ouvrir-liste --version
+
+Flèches pour choisir, saisie pour filtrer, Entrée ouvre sur le poste, Tab copie le chemin, Échap ferme.
+Variables (autotest) : HERDR_OUVRIR_HOSTNAME, HERDR_OUVRIR_POSTE.
+"""
+import base64
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.parse
+
+VERSION = "1.0.0"
+AUTRE_URL = re.compile(r"\b(?!file://)[A-Za-z][A-Za-z0-9+.-]*://\S+")
+JETON = re.compile(
+    r"file://[^\s'\"`<>()\[\]]+"
+    r"|(?:~/|\.{1,2}/|/)?(?:[\w.@%+-]+/)*[\w.@%+-]+(?::\d+(?::\d+)?)?"
+)
+LIGNE = re.compile(r"^(.*?[^:\d]):(\d+)(?::\d+)?$")
+EXTENSION = re.compile(r"\.\w{1,8}$")
+PONCTUATION = ".,;:"
+
+
+def nom_machine():
+    return (os.environ.get("HERDR_OUVRIR_HOSTNAME") or socket.gethostname()).lower()
+
+
+def meme_machine(nom):
+    nom, ici = nom.lower(), nom_machine()
+    return nom in ("", "localhost", ici) or nom.split(".")[0] == ici.split(".")[0]
+
+
+def sans_ligne(texte):
+    m = LIGNE.match(texte)
+    return (m.group(1), m.group(2)) if m else (texte, "")
+
+
+def fichier_local(brut, cwd):
+    """Chemin absolu d'un fichier existant pour ce texte, ou None."""
+    for essai in (brut, brut.rstrip(PONCTUATION)):
+        if not essai:
+            continue
+        chemin = os.path.expanduser(essai) if essai.startswith("~/") else essai
+        chemin = os.path.normpath(os.path.join(cwd, chemin))
+        if os.path.isfile(chemin):
+            return chemin
+    return None
+
+
+def extraire(texte, cwd):
+    """Fichiers cités dans le texte, le plus récemment cité en premier, sans doublon."""
+    texte = AUTRE_URL.sub(" ", texte)
+    vus = {}
+    for rang, m in enumerate(JETON.finditer(texte)):
+        jeton = m.group(0)
+        if jeton.startswith("file://"):
+            reste = jeton[len("file://"):]
+            machine, _, chemin = reste.partition("/")
+            if not chemin:
+                continue
+            if not meme_machine(machine):
+                vus[jeton.rstrip(PONCTUATION)] = rang
+                continue
+            jeton = "/" + urllib.parse.unquote(chemin)
+        elif "/" not in jeton and not EXTENSION.search(sans_ligne(jeton.rstrip(PONCTUATION))[0]):
+            continue
+        brut, ligne = sans_ligne(jeton)
+        chemin = fichier_local(brut, cwd)
+        if chemin is None and ligne:
+            chemin, ligne = fichier_local(jeton, cwd), ""
+        if chemin is None:
+            continue
+        for cle in [c for c in vus if c == chemin or c.startswith(chemin + ":")]:
+            del vus[cle]
+        vus[chemin + (":" + ligne if ligne else "")] = rang
+    return [c for c, _ in sorted(vus.items(), key=lambda kv: -kv[1])]
+
+
+def sur_le_poste():
+    force = os.environ.get("HERDR_OUVRIR_POSTE")
+    if force in ("0", "1"):
+        return force == "1"
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def adresse(element):
+    if element.startswith("file://"):
+        return element
+    chemin, ligne = sans_ligne(element)
+    return "file://%s%s%s" % (nom_machine(), urllib.parse.quote(chemin), ":" + ligne if ligne else "")
+
+
+def presse_papier(texte):
+    try:
+        with open("/dev/tty", "w") as tty:
+            tty.write("\033]52;c;%s\a" % base64.b64encode(texte.encode()).decode())
+    except OSError:
+        pass
+
+
+def etiquette(element, cwd):
+    if element.startswith("file://"):
+        return element
+    home = os.path.expanduser("~")
+    if element.startswith(cwd.rstrip("/") + "/"):
+        return element[len(cwd.rstrip("/")) + 1:]
+    if element.startswith(home + "/"):
+        return "~" + element[len(home):]
+    return element
+
+
+def lire_pane():
+    pane = os.environ.get("HERDR_ACTIVE_PANE_ID", "")
+    if not pane:
+        return ""
+    herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
+    try:
+        r = subprocess.run([herdr, "pane", "read", pane, "--source", "recent-unwrapped", "--lines", "2000"],
+                           capture_output=True, text=True, timeout=10)
+        return r.stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def choisir(elements, cwd):
+    """Rend (action, élément) : action = "ouvrir", "copier" ou None."""
+    import curses
+
+    def boucle(ecran):
+        curses.curs_set(0)
+        curses.use_default_colors()
+        filtre, choix = "", 0
+        while True:
+            visibles = [e for e in elements if filtre.lower() in etiquette(e, cwd).lower()]
+            choix = max(0, min(choix, len(visibles) - 1))
+            haut, large = ecran.getmaxyx()
+            ecran.erase()
+            titre = " Fichiers cités dans ce pane"
+            compte = "%d / %d " % (len(visibles), len(elements))
+            ecran.addnstr(0, 0, titre, large - 1, curses.A_BOLD)
+            if large > len(titre) + len(compte) + 2:
+                ecran.addnstr(0, large - len(compte) - 1, compte, len(compte))
+            place = max(1, haut - 4)
+            debut = max(0, choix - place + 1)
+            for i, e in enumerate(visibles[debut:debut + place]):
+                marque = " > " if debut + i == choix else "   "
+                ecran.addnstr(1 + i, 0, marque + etiquette(e, cwd), large - 1,
+                              curses.A_REVERSE if debut + i == choix else curses.A_NORMAL)
+            if filtre:
+                ecran.addnstr(haut - 3, 0, " filtre : " + filtre, large - 1)
+            ecran.addnstr(haut - 1, 0, " Entrée ouvrir   Tab copier le chemin   Échap fermer", large - 1, curses.A_DIM)
+            ecran.refresh()
+            try:
+                touche = ecran.get_wch()
+            except curses.error:
+                continue
+            if touche in (curses.KEY_UP,):
+                choix -= 1
+            elif touche in (curses.KEY_DOWN,):
+                choix += 1
+            elif touche in ("\n", "\r", curses.KEY_ENTER):
+                if visibles:
+                    return "ouvrir", visibles[choix]
+            elif touche == "\t":
+                if visibles:
+                    return "copier", visibles[choix]
+            elif touche == "\x1b":
+                return None, None
+            elif touche in (curses.KEY_BACKSPACE, "\x7f", "\b"):
+                filtre = filtre[:-1]
+            elif isinstance(touche, str) and touche.isprintable():
+                filtre, choix = filtre + touche, 0
+
+    os.environ.setdefault("ESCDELAY", "25")
+    return curses.wrapper(boucle)
+
+
+def interface():
+    cwd = os.environ.get("HERDR_ACTIVE_PANE_CWD") or os.getcwd()
+    elements = extraire(lire_pane(), cwd)
+    if not elements:
+        print("\n  Aucun fichier cité dans ce pane.")
+        time.sleep(2)
+        return 0
+    action, element = choisir(elements, cwd)
+    if action == "copier":
+        presse_papier(sans_ligne(element)[0] if not element.startswith("file://") else element)
+        return 0
+    if action != "ouvrir":
+        return 0
+    if sur_le_poste():
+        relais = os.path.join(os.path.dirname(os.path.realpath(__file__)), "herdr-ouvrir")
+        return subprocess.call([relais, element])
+    # Sur un serveur, rien n'atteint le poste d'ici : l'adresse est affichée seule sur sa ligne, prête
+    # pour le Ctrl+Maj+clic, et mise dans le presse-papier du poste.
+    a = adresse(element)
+    presse_papier(a)
+    print("\n\n%s\n\n\n  Ctrl+Maj+clic sur l'adresse pour l'ouvrir sur le poste (elle est aussi dans le"
+          "\n  presse-papier). Entrée pour fermer." % a)
+    try:
+        input()
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return 0
+
+
+def main(argv):
+    if argv[1:2] == ["--version"]:
+        print("herdr-ouvrir-liste", VERSION)
+        return 0
+    if argv[1:2] == ["--extraire"]:
+        cwd = argv[2] if len(argv) > 2 else os.getcwd()
+        for e in extraire(sys.stdin.read(), cwd):
+            print(e)
+        return 0
+    if argv[1:2] in (["-h"], ["--help"]):
+        print(__doc__)
+        return 0
+    return interface()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

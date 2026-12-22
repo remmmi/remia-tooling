@@ -1,0 +1,13 @@
+{
+  "description": "herdr-ouvrir : mise en place du relais, de la liste et du raccourci herdr quand la version change ; consigne de citation des fichiers en début de session",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/setup.sh\"", "timeout": 60 },
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/consigne.sh\"", "timeout": 5 }
+        ]
+      }
+    ]
+  }
+}

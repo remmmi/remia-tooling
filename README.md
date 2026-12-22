@@ -24,11 +24,12 @@ Ce README est la procédure de référence. Pour mettre une machine sur ce syst�
 | `herdr-vues` | skill et commande `vue` : ce que l'utilisateur doit saisir (secrets, collages), lire (brouillons, textes longs) ou voir vivre (logs, commandes longues) s'ouvre dans un pane herdr à côté, pas dans le chat | — | rien (la commande `vue` vient avec le plugin) |
 | `herdr-sons` | **poste de travail seulement** : le son que herdr joue quand un agent a fini change à chaque fois, pioché au hasard dans une bibliothèque de clochettes (Noël, blues, ou la sienne) ; skill pour changer de bibliothèque, fabriquer et faire valider un son | `bibliotheque` : `noel`, `blues`, ou la sienne | les sons dans `~/.config/herdr/sounds/`, un démon dans `~/.local/bin`, une unité systemd utilisateur, une section `[ui.sound]` dans la config herdr ; rien sur un VPS |
 | `scpsend` | **poste de travail seulement** : clic droit « Envoyer SCP » dans Dolphin, Caja, Nemo et Flameshot, les fichiers partent dans `/tmp/` d'un hôte SSH ; la liste des hôtes suit `~/.ssh/config` toute seule | — | 6 scripts dans `~/.local/bin`, une unité systemd utilisateur (`scpsend-sync.path`), les menus générés ; rien sur un VPS |
+| `herdr-ouvrir` | les fichiers que Claude cite dans un pane herdr s'ouvrent sur le poste : Ctrl+Maj+clic sur une adresse `file://machine/chemin`, ou liste des fichiers cités sur `prefix+f` ; herdr local, `--remote` et mode machine ; les serveurs sont ceux de `~/.ssh/config` | — | partout : `herdr-ouvrir` et `herdr-ouvrir-liste` dans `~/.local/bin`, le raccourci `prefix+f` dans la config herdr ; sur un poste, en plus le shim `~/.local/bin/xdg-open` |
 | `markitdown` | skill d'aiguillage des documents non-markdown (PDF, Word, Excel, PowerPoint…) : source de contenu, le document est converti en Markdown avant lecture ; règle en début de session, commande `to-md` | — | un environnement Python dans `~/.local/share/markitdown/` (350 Mo environ), `to-md` dans `~/.local/bin` |
 | `bandeau-sous-agents` | bandeau au-dessus de la saisie : les sous-agents en cours, leur modèle et leur effort (`Explore·Haiku 5.5 high`), le modèle en cyan comme dans la status line | — | rien |
 | `cve-tournee` | skill et commande `cve-tournee` : une alerte de sécurité (lien, CVE) donnée une fois depuis le poste, chaque VPS joignable en SSH audité par son propre Claude en lecture seule, tableau des verdicts, un onglet herdr ouvert sur chaque VPS vulnérable | — | rien (la commande vient avec le plugin ; rapports dans `~/.cache/cve-tournee/`) |
 
-Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `scpsend/`, `bandeau_sous_agents/`, `cve_tournee/`).
+Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `scpsend/`, `herdr_ouvrir/`, `bandeau_sous_agents/`, `cve_tournee/`).
 
 `markitdown` s'installe aussi sans Claude Code, pour tout agent qui sait lancer un script et lire un
 fichier d'instructions : [`markitdown/INSTALL.md`](markitdown/INSTALL.md).
@@ -239,10 +240,10 @@ commandes ci-dessus, `claude plugin marketplace remove remia-tooling`, puis `rm 
 ```
 .claude-plugin/marketplace.json   la marketplace : les plugins en chemins relatifs, voxtunnel en source externe
 bootstrap.sh                      mise d'une machine sur la marketplace
-lib/plugin-setup.sh               hook de mise en place commun ; copié dans rename_herdr/hooks/, usec/hooks/, markitdown/hooks/, herdr_sons/hooks/ et scpsend/hooks/
+lib/plugin-setup.sh               hook de mise en place commun ; copié dans rename_herdr/hooks/, usec/hooks/, markitdown/hooks/, herdr_sons/hooks/, scpsend/hooks/ et herdr_ouvrir/hooks/
 tests/check.sh                    contrôle avant de pousser
 tests/plugin-setup-test.sh        autotest de lib/plugin-setup.sh (HOME jetable, faux plugin)
-remia/  rename_herdr/  usec/  markitdown/  herdr_sons/  scpsend/   un dossier par plugin (.claude-plugin/plugin.json, hooks/, skills/)
+remia/  rename_herdr/  usec/  markitdown/  herdr_sons/  scpsend/  herdr_ouvrir/   un dossier par plugin (.claude-plugin/plugin.json, hooks/, skills/)
 skills/simple/  skills/decode/  skills/anti-slop-fr/  skills/chatroom/              les plugins qui ne sont qu'un skill ; skills/README.md les liste
 skills/integration-maquettes/                                 skill hors marketplace (lien symbolique à la main, pas proposé)
 prismText/  ctrlmajMDTerm/                                   hors marketplace, installés à la main (chacun son README)
