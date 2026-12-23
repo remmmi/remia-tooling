@@ -31,6 +31,17 @@ Plugin `wyciwyg` de la marketplace `remia-tooling` : `/plugin` dans Claude Code,
 - Les commentaires sont rangés hors du projet, dans `~/.local/state/wyciwyg/<projet>-<empreinte>/`
   (`XDG_STATE_HOME` respecté).
 
+## Limites
+
+- Il faut avoir un minimum d'idée de ce qu'on est en train de faire.
+- C'est fait pour de la petite itération, pas pour des changements d'architecture logicielle, hein !
+
+## À faire (contributions bienvenues)
+
+- [ ] ajouter le contrôle à la voix (10 min)
+- [ ] réfléchir aux problématiques de scope… ou pas…
+- [ ] traduire en anglais
+
 ## Fichiers
 
 | Fichier | Rôle |
