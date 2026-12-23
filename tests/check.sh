@@ -87,9 +87,13 @@ sys.exit(rc)
 PY
 done
 
-# ── rien de personnel dans ce qui est distribué (chemin absolu d'un compte, nom de machine ou de projet)
-perso=$(grep -rnIP '(?<![\w$}])/home/[a-z0-9_-]+/|utilisateur|monappli' --exclude-dir=.git \
-          .claude-plugin remia rename_herdr usec skills markitdown herdr_vues herdr_sons scpsend herdr_ouvrir bandeau_sous_agents cve_tournee lib bootstrap.sh README.md 2>/dev/null || true)
+# ── rien de personnel dans ce qui est distribué : chemin absolu d'un compte, et noms de machines, serveurs ou projets
+# listés, un par ligne, dans un fichier hors du dépôt (les écrire ici les publierait)
+PRIVES="${XDG_CONFIG_HOME:-$HOME/.config}/remia-tooling/noms-prives"
+noms=$(grep -v '^[[:space:]]*$' "$PRIVES" 2>/dev/null | sed 's/.*/\\Q&\\E/' | paste -sd '|' -)
+[ -n "$noms" ] || echo "--  $PRIVES absent ou vide : noms de machines et de projets non contrôlés"
+perso=$(grep -rnIiP "(?<![\w\$}])/home/[a-z0-9_-]+/${noms:+|$noms}" --exclude-dir=.git \
+          .claude-plugin remia rename_herdr usec skills markitdown herdr_vues herdr_sons scpsend herdr_ouvrir bandeau_sous_agents cve_tournee lib tests/*.sh bootstrap.sh README.md 2>/dev/null || true)
 if [ -n "$perso" ]; then
   bad "chemin ou nom personnel dans les fichiers distribués :"; sed 's/^/    /' <<<"$perso"
 else
