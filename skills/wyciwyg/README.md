@@ -1,6 +1,6 @@
 # wyciwyg : commenter l'écran, l'agent code
 
-*What You Comment Is What You Get*, prononcé « ouiki-ouig ». Une bulle sur un site en développement :
+*What You Comment Is What You Get*, prononcé « ouissi wig ». Une bulle sur un site en développement :
 on vise un élément, on écrit, l'agent reçoit la phrase avec la page, l'élément, son texte et la taille
 de la fenêtre. Il modifie le code, vérifie, puis la page se recharge toute seule.
 
