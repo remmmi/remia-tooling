@@ -250,7 +250,6 @@ skills/simple/  skills/decode/  skills/anti-slop-fr/  skills/chatroom/  skills/w
 skills/integration-maquettes/                                 skill hors marketplace (lien symbolique à la main, pas proposé)
 prismText/                                                   hors marketplace, installé à la main (son README)
 .github/workflows/prismtext.yml   tests de prismText sous Node 18, 20 et 22 à chaque push qui le touche
-docs/superpowers/specs/           la conception de ce système
 ```
 
 Publier une modification d'un outil :
