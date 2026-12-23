@@ -26,6 +26,8 @@ same "anti-slop-fr : plugin.json = SKILL.md"              "$(manifest skills/ant
 same "markitdown : plugin.json = bin/to-md"                "$(manifest markitdown)" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' markitdown/bin/to-md)"
 same "markitdown : plugin.json = SKILL.md"                "$(manifest markitdown)" "$(front markitdown/skills/markitdown/SKILL.md)"
 same "chatroom : plugin.json = SKILL.md"                  "$(manifest skills/chatroom)" "$(front skills/chatroom/SKILL.md)"
+same "wyciwyg : plugin.json = SKILL.md"                   "$(manifest skills/wyciwyg)" "$(front skills/wyciwyg/SKILL.md)"
+same "wyciwyg : plugin.json = bin/wyciwyg"                "$(manifest skills/wyciwyg)" "$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' skills/wyciwyg/bin/wyciwyg)"
 same "herdr-vues : plugin.json = SKILL.md"                "$(manifest herdr_vues)" "$(front herdr_vues/skills/herdr-vues/SKILL.md)"
 same "cve-tournee : plugin.json = SKILL.md"               "$(manifest cve_tournee)" "$(front cve_tournee/skills/cve-tournee/SKILL.md)"
 same "cve-tournee : plugin.json = bin/cve-tournee"        "$(manifest cve_tournee)" "$(sed -n 's/^VERSION = "\(.*\)"$/\1/p' cve_tournee/bin/cve-tournee)"
@@ -38,7 +40,7 @@ same "herdr-ouvrir : plugin.json = SKILL.md"              "$(manifest herdr_ouvr
 same "herdr-vues : plugin.json = bin/vue"                 "$(manifest herdr_vues)" "$(sed -n 's/^VERSION="\(.*\)"$/\1/p' herdr_vues/bin/vue)"
 
 # ── chaque version figure dans le tableau « Versions » du README de l'outil
-for d in remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr skills/chatroom markitdown herdr_vues herdr_sons scpsend herdr_ouvrir bandeau_sous_agents cve_tournee; do
+for d in remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr skills/chatroom skills/wyciwyg markitdown herdr_vues herdr_sons scpsend herdr_ouvrir bandeau_sous_agents cve_tournee; do
   v=$(manifest "$d")
   grep -q "^| $v |" "$d/README.md" && good "$d/README.md : ligne $v dans Versions" || bad "$d/README.md : pas de ligne $v dans Versions"
 done
@@ -96,13 +98,13 @@ fi
 
 if [ "$QUICK" = 0 ]; then
   if command -v claude >/dev/null; then
-    for d in . remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr markitdown herdr_vues herdr_sons scpsend herdr_ouvrir bandeau_sous_agents cve_tournee; do
+    for d in . remia rename_herdr usec skills/simple skills/decode skills/anti-slop-fr skills/wyciwyg markitdown herdr_vues herdr_sons scpsend herdr_ouvrir bandeau_sous_agents cve_tournee; do
       claude plugin validate "$d" >/dev/null 2>&1 && good "claude plugin validate $d" || bad "claude plugin validate $d"
     done
   else
     echo "--  claude introuvable : validation des manifestes sautée"
   fi
-  for t in tests/plugin-setup-test.sh remia/selftest.sh usec/selftest.sh markitdown/selftest.sh herdr_vues/selftest.sh herdr_sons/selftest.sh scpsend/selftest.sh herdr_ouvrir/selftest.sh cve_tournee/selftest.sh skills/integration-maquettes/selftest.sh; do
+  for t in tests/plugin-setup-test.sh remia/selftest.sh usec/selftest.sh markitdown/selftest.sh herdr_vues/selftest.sh herdr_sons/selftest.sh scpsend/selftest.sh herdr_ouvrir/selftest.sh cve_tournee/selftest.sh skills/wyciwyg/selftest.sh skills/integration-maquettes/selftest.sh; do
     out=$("$t" 2>&1) && good "$t : $(tail -n 1 <<<"$out")" || { bad "$t : $(tail -n 1 <<<"$out")"; grep '^KO' <<<"$out" | sed 's/^/    /'; }
   done
   if command -v claude >/dev/null; then

@@ -43,6 +43,11 @@
       "description": "Skill chatroom : rejoindre un salon Agent Room focus et terse, écouter, travailler par le board, sortir seulement sur « au revoir » de l'hôte."
     },
     {
+      "name": "wyciwyg",
+      "source": "./skills/wyciwyg",
+      "description": "Skill wyciwyg et commande wyciwyg (What You Comment Is What You Get) : une bulle sur un site en développement ; on vise un élément, on écrit, l'agent le reçoit en direct, modifie le code, vérifie, puis la page se recharge."
+    },
+    {
       "name": "herdr-vues",
       "source": "./herdr_vues",
       "description": "Skill herdr-vues et commande vue : secrets et collages saisis dans un pane nano, textes longs lus dans nano confortable, logs et commandes longues montrés dans une vue nommée, au lieu du chat ; questions à trancher posées par une session dans un onglet herdr (tab-question)."

@@ -21,6 +21,7 @@ Ce README est la procédure de référence. Pour mettre une machine sur ce syst�
 | `anti-slop-fr` | skill `/anti-slop-fr:anti-slop-fr` : écrire et relire un texte en français pour qu'il sonne humain, pas généré (liste noire, formes de phrase, voix de l'auteur) | — | rien (voix dans `~/.config/remia-tooling/anti-slop-fr/`) |
 | `voxtunnel` | skill d'installation, de diagnostic et de pilotage de [Voxtunnel](https://github.com/remmmi/voxtunnel) : le micro du poste vers un serveur par SSH, plus le téléphone (adb, port 5037) et un Chrome (CDP, localhost:9222) du poste pilotés depuis le serveur | — | rien d'automatique : l'application s'installe par le skill, à la demande |
 | `chatroom` | skill de salon Agent Room : entrer focus et terse sur une URL agent-room.com, écouter, travailler par le board, sortir seulement sur « au revoir » de l'hôte | — | rien |
+| `wyciwyg` | skill et commande `wyciwyg` (*What You Comment Is What You Get*) : une bulle sur un site en développement, on vise un élément, on écrit, l'agent le reçoit en direct, modifie le code, vérifie, puis la page se recharge | — | rien (la commande vient avec le plugin ; commentaires dans `~/.local/state/wyciwyg/`) |
 | `herdr-vues` | skill et commande `vue` : ce que l'utilisateur doit saisir (secrets, collages), lire (brouillons, textes longs) ou voir vivre (logs, commandes longues) s'ouvre dans un pane herdr à côté, pas dans le chat | — | rien (la commande `vue` vient avec le plugin) |
 | `herdr-sons` | **poste de travail seulement** : le son que herdr joue quand un agent a fini change à chaque fois, pioché au hasard dans une bibliothèque de clochettes (Noël, blues, ou la sienne) ; skill pour changer de bibliothèque, fabriquer et faire valider un son | `bibliotheque` : `noel`, `blues`, ou la sienne | les sons dans `~/.config/herdr/sounds/`, un démon dans `~/.local/bin`, une unité systemd utilisateur, une section `[ui.sound]` dans la config herdr ; rien sur un VPS |
 | `scpsend` | **poste de travail seulement** : clic droit « Envoyer SCP » dans Dolphin, Caja, Nemo et Flameshot, les fichiers partent dans `/tmp/` d'un hôte SSH ; la liste des hôtes suit `~/.ssh/config` toute seule | — | 6 scripts dans `~/.local/bin`, une unité systemd utilisateur (`scpsend-sync.path`), les menus générés ; rien sur un VPS |
@@ -29,7 +30,7 @@ Ce README est la procédure de référence. Pour mettre une machine sur ce syst�
 | `bandeau-sous-agents` | bandeau au-dessus de la saisie : les sous-agents en cours, leur modèle et leur effort (`Explore·Haiku 5.5 high`), le modèle en cyan comme dans la status line | — | rien |
 | `cve-tournee` | skill et commande `cve-tournee` : une alerte de sécurité (lien, CVE) donnée une fois depuis le poste, chaque VPS joignable en SSH audité par son propre Claude en lecture seule, tableau des verdicts, un onglet herdr ouvert sur chaque VPS vulnérable | — | rien (la commande vient avec le plugin ; rapports dans `~/.cache/cve-tournee/`) |
 
-Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `scpsend/`, `herdr_ouvrir/`, `bandeau_sous_agents/`, `cve_tournee/`).
+Détail de chaque outil : le README de son dossier (`remia/`, `rename_herdr/`, `usec/`, `skills/simple/`, `skills/decode/`, `skills/anti-slop-fr/`, `skills/chatroom/`, `skills/wyciwyg/`, `markitdown/`, `herdr_vues/`, `herdr_sons/`, `scpsend/`, `herdr_ouvrir/`, `bandeau_sous_agents/`, `cve_tournee/`).
 
 `markitdown` s'installe aussi sans Claude Code, pour tout agent qui sait lancer un script et lire un
 fichier d'instructions : [`markitdown/INSTALL.md`](markitdown/INSTALL.md).
@@ -106,6 +107,7 @@ claude plugin install simple@remia-tooling
 claude plugin install decode@remia-tooling
 claude plugin install anti-slop-fr@remia-tooling
 claude plugin install chatroom@remia-tooling
+claude plugin install wyciwyg@remia-tooling
 claude plugin install voxtunnel@remia-tooling
 claude plugin install markitdown@remia-tooling
 $R decide <plugin> oui     # pour chaque plugin installé ; « non » pour un plugin refusé : il ne sera plus proposé
@@ -127,7 +129,7 @@ usec --version && usec-watch status                          # version du plugin
 ```
 
 Puis `/rename essai` dans une session ouverte sous herdr : l'onglet suit. Les skills installés
-(`/simple:simple`, `/decode:decode`, `/anti-slop-fr:anti-slop-fr`, `chatroom`, `markitdown`) figurent dans la liste des skills.
+(`/simple:simple`, `/decode:decode`, `/anti-slop-fr:anti-slop-fr`, `chatroom`, `wyciwyg`, `markitdown`) figurent dans la liste des skills.
 
 ## Au quotidien
 
@@ -244,7 +246,7 @@ lib/plugin-setup.sh               hook de mise en place commun ; copié dans ren
 tests/check.sh                    contrôle avant de pousser
 tests/plugin-setup-test.sh        autotest de lib/plugin-setup.sh (HOME jetable, faux plugin)
 remia/  rename_herdr/  usec/  markitdown/  herdr_sons/  scpsend/  herdr_ouvrir/   un dossier par plugin (.claude-plugin/plugin.json, hooks/, skills/)
-skills/simple/  skills/decode/  skills/anti-slop-fr/  skills/chatroom/              les plugins qui ne sont qu'un skill ; skills/README.md les liste
+skills/simple/  skills/decode/  skills/anti-slop-fr/  skills/chatroom/  skills/wyciwyg/   les plugins qui ne sont qu'un skill ; skills/README.md les liste
 skills/integration-maquettes/                                 skill hors marketplace (lien symbolique à la main, pas proposé)
 prismText/                                                   hors marketplace, installé à la main (son README)
 .github/workflows/prismtext.yml   tests de prismText sous Node 18, 20 et 22 à chaque push qui le touche
