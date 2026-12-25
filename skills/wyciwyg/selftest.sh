@@ -76,9 +76,18 @@ with tempfile.TemporaryDirectory() as tmp:
         lus = attendre()
         vu("refus : la tâche revient à l'agent, avec la raison", vue()["taches"][0]["etat"] == "cours" and len(lus) == 1 and "id" not in lus[0]
            and (lus[0]["decision"], lus[0]["tache"], lus[0]["titre"], lus[0]["commentaire"]) == ("refuse", n1, "Bouton panier agrandi", "encore trop petit"))
+        # Avis : sur une tâche de la liste, à tout moment, avec la page et l'élément visé.
+        vu("avis vide refusé", appel("/retours", {"decision": "avis", "tache": n1, "commentaire": " "})[0] == 422)
+        code = appel("/retours", {"decision": "avis", "tache": n1, "commentaire": "la fiche est cassée", "page": "/fiche", "element": "ul.cimaise", "texte": "Accroché", "fenetre": "1918x893"})[0]
+        lus = attendre()
+        vu("avis sur une tâche en cours : l'agent le reçoit avec la page et l'élément, l'état ne change pas", code == 200 and vue()["taches"][0]["etat"] == "cours" and len(lus) == 1
+           and "id" not in lus[0] and (lus[0]["decision"], lus[0]["tache"], lus[0]["commentaire"], lus[0]["page"], lus[0]["element"], lus[0]["fenetre"]) == ("avis", n1, "la fiche est cassée", "/fiche", "ul.cimaise", "1918x893"))
         geste("tache", str(n1), "attente")
         vu("approbation : verte, et l'agent en est prévenu", appel("/retours", {"decision": "approuve", "tache": n1})[0] == 200
            and vue()["taches"][0]["etat"] == "approuve" and attendre()[0]["decision"] == "approuve")
+        vu("avis sur une tâche approuvée : elle revient à l'agent", appel("/retours", {"decision": "avis", "tache": n1, "commentaire": "finalement non"})[0] == 200
+           and vue()["taches"][0]["etat"] == "cours" and attendre()[0]["decision"] == "avis")
+        geste("tache", str(n1), "approuve")
 
         # Pause : plus de nouveau commentaire, les décisions passent encore.
         geste("tache", str(n2), "attente"); geste("fermer", "refonte du panier")

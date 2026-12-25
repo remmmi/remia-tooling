@@ -39,7 +39,7 @@
     #pause{margin:0;padding:0 12px 8px}
     #taches{margin:0;padding:0 12px 4px;list-style:none}
     #taches li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ddd}
-    #taches li span:last-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+    #taches li span:last-of-type{flex:1 1 8em;overflow-wrap:break-word}
     #taches button{min-height:44px;padding:0 10px;border:1px solid #1d1d1b;border-radius:6px;background:#fff;color:#1d1d1b;font:inherit;cursor:pointer}
     #taches button[data-decision=approuve]{margin-left:20px;background:#1d1d1b;color:#fff}
     .point{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px #1d1d1b}
@@ -98,21 +98,23 @@
     $('vise').hidden = !r;
     if (r) $('vise').style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
   }
-  // refus : numéro de la tâche refusée quand le panneau sert à dire pourquoi, sinon null (commentaire ordinaire).
-  let refus = null;
-  function ouvrir(titre) {
+  // avis : { decision, tache, titre } quand le panneau parle d'une tâche de la liste (refus ou avis), sinon null
+  // (commentaire ordinaire, qui ouvre une tâche neuve). Un avis peut viser un élément, sur la page où l'on se trouve.
+  let avis = null;
+  function ouvrir() {
+    const ou = cible ? nommer(cible) : 'Toute la page';
     $('voile').hidden = true;
     $('panneau').hidden = false;
-    $('cible').textContent = titre;
-    $('viser').hidden = refus !== null;
-    $('commentaire').required = refus === null;
-    $('envoyer').textContent = refus === null ? 'Envoyer' : 'Refuser';
+    $('bulle').hidden = true;
+    $('cible').textContent = avis ? `${avis.decision === 'refuse' ? 'Refusé' : 'Avis'} : ${avis.titre}. Ce qui ne va pas, sur : ${ou}` : ou;
+    $('commentaire').required = avis?.decision !== 'refuse'; // un refus peut se passer de raison, un avis non
+    $('envoyer').textContent = !avis ? 'Envoyer' : avis.decision === 'refuse' ? 'Refuser' : "Envoyer l'avis";
     $('commentaire').focus();
     peindre();
   }
-  function viser() { refus = null; $('bulle').hidden = $('panneau').hidden = true; $('voile').hidden = false; $('dit').textContent = ''; cadrer(null); peindre(); }
-  function ecrire(el) { refus = null; cible = el; cadrer(el); ouvrir(el ? nommer(el) : 'Toute la page'); }
-  function fermer() { refus = null; $('panneau').hidden = true; $('bulle').hidden = false; cadrer(null); peindre(); $('bulle').focus(); }
+  function viser() { $('bulle').hidden = $('panneau').hidden = true; $('voile').hidden = false; $('dit').textContent = ''; cadrer(null); peindre(); }
+  function ecrire(el) { cible = el; cadrer(el); ouvrir(); }
+  function fermer() { avis = null; $('panneau').hidden = true; $('bulle').hidden = false; cadrer(null); peindre(); $('bulle').focus(); }
 
   // File des tâches et pause, lues toutes les 3 s avec le signal de rechargement.
   const NOMS = { file: 'en file', cours: 'pris en charge', question: 'réponse attendue dans le chat', attente: 'à approuver', approuve: 'approuvé' };
@@ -142,7 +144,8 @@
     $('taches').replaceChildren(...taches.map((t) => {
       const li = document.createElement('li');
       li.append(point(t.etat), Object.assign(document.createElement('span'), { textContent: t.titre }));
-      if (t.etat === 'attente') for (const [decision, mot] of [['approuve', 'Approuvé'], ['refuse', 'Refusé']]) {
+      // À approuver : deux boutons. Tout autre état : « Avis », pour dire ce qui ne va pas sans quitter l'écran.
+      for (const [decision, mot] of t.etat === 'attente' ? [['approuve', 'Approuvé'], ['refuse', 'Refusé']] : [['avis', 'Avis']]) {
         const b = Object.assign(document.createElement('button'), { type: 'button', textContent: mot });
         b.dataset.decision = decision;
         b.dataset.tache = t.id;
@@ -171,14 +174,15 @@
   $('taches').onclick = async (e) => {
     const { decision, tache, titre } = e.target.dataset;
     if (!decision) return;
-    // Un refus s'explique dans le panneau, en une phrase facultative : l'agent reprend sans avoir à demander pourquoi.
-    if (decision === 'refuse') { refus = +tache; $('bulle').hidden = true; $('dit').textContent = ''; cadrer(null); return ouvrir(`Refusé : ${titre}. Ce qui ne va pas (facultatif)`); }
+    // Un refus ou un avis s'explique dans le panneau : l'agent reprend sans avoir à demander pourquoi.
+    if (decision !== 'approuve') { avis = { decision, tache: +tache, titre }; $('dit').textContent = ''; return ecrire(null); }
     e.target.disabled = true;
     try { await poster({ decision, tache: +tache }); await lire(); } catch (err) { e.target.disabled = false; e.target.textContent = `Pas envoyé : ${err.message}`; }
   };
 
   $('viser').onclick = viser;
   $('bulle').onclick = () => {
+    avis = null;
     if (!etat.ferme) return viser();
     plier(false); // en pause, un clic montre la raison au lieu de viser
     peindre();
@@ -200,12 +204,13 @@
     $('envoyer').disabled = true;
     $('dit').textContent = '';
     try {
-      if (refus !== null) {
-        await poster({ decision: 'refuse', tache: refus, commentaire: $('commentaire').value });
+      const ou = { commentaire: $('commentaire').value, page: adresse(), element: cible ? chemin(cible) : '', texte: cible ? nommer(cible) : '', fenetre: `${innerWidth}x${innerHeight}` };
+      if (avis) {
+        await poster({ decision: avis.decision, tache: avis.tache, ...ou });
         $('commentaire').value = '';
         fermer();
       } else {
-        await poster({ commentaire: $('commentaire').value, page: adresse(), element: cible ? chemin(cible) : '', texte: cible ? nommer(cible) : '', fenetre: `${innerWidth}x${innerHeight}` });
+        await poster(ou);
         $('commentaire').value = '';
         $('dit').textContent = '✓ Envoyé';
       }

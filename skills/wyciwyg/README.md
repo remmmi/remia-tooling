@@ -15,7 +15,7 @@ bulle.js dans la page ── POST ──> wyciwyg servir ──> retours.jsonl �
 | Point | La tâche est |
 |---|---|
 | noir | en file |
-| orange | prise par l'agent, ou refusée et reprise |
+| orange | prise par l'agent, ou refusée et reprise ; bouton « Avis » pour dire ce qui ne va pas |
 | rouge | bloquée : l'agent attend une réponse dans le chat |
 | jaune | finie, à approuver : boutons « Approuvé » et « Refusé » |
 | vert | approuvée |
@@ -74,6 +74,7 @@ Le plugin ne pose rien sur la machine en dehors du dossier des commentaires.
 
 | Version | Changements |
 |---|---|
+| 1.2.0 | Un avis se donne dans la bulle, sans revenir dans le chat : bouton « Avis » sur chaque tâche qui n'attend pas d'approbation (un avis sur une tâche approuvée la rend à l'agent) ; un refus ou un avis peut viser un élément et porte la page d'où il est donné ; les titres de la liste ne sont plus coupés au milieu d'un mot. Une route d'application écrite pour la 1.1 doit accepter `decision: "avis"` (contrat du skill, § 4). |
 | 1.1.1 | La pause ne se déclenche plus sur une tâche longue : la bulle reste ouverte jusqu'à une dizaine de tâches en attente, et se rouvre à cinq. |
 | 1.1.0 | File des tâches dans la bulle : point noir (en file), orange (prise), rouge (question dans le chat), jaune (à approuver), vert (approuvée) ; boutons « Approuvé » et « Refusé », un refus rend la tâche à l'agent avec sa raison ; pause de la bulle (`fermer`, `ouvrir`) ; commandes `tache` et `taches` ; chaque commentaire porte un `id`. Une route d'application écrite pour la 1.0.0 marche encore, sans liste ni pause. |
 | 1.0.0 | Première version : bulle, serveur local, écoute, rechargement qui respecte une saisie en cours, contrat pour une route de l'application. |

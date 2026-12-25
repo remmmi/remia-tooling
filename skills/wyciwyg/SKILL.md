@@ -8,7 +8,7 @@ description: >
   commenter directement sur l'écran », « mets une bulle de commentaire », « lis mes commentaires en
   direct », « je te montre sur la page », « comment-to-code », et pour arrêter ou retirer la bulle.
   Pas pour recueillir l'avis de visiteurs, ni sur un site en ligne.
-version: 1.1.1
+version: 1.2.0
 ---
 
 # WYCIWYG : l'écran se commente, l'agent code
@@ -67,13 +67,13 @@ wyciwyg attendre       # en arrière-plan ; se termine à la première ligne re�
 
 Deux sortes de lignes réveillent l'agent : un commentaire (`id`, `commentaire`, `page`, `element`,
 `texte`, `fenetre`) et une décision de l'utilisateur sur une tâche (`decision`, `tache`, `titre`,
-`commentaire`). Chaque commentaire devient une tâche, qui porte son `id` et s'affiche dans la bulle
+`commentaire`, et la `page`, l'`element`, le `texte` et la `fenetre` d'où il l'a donnée). Chaque commentaire devient une tâche, qui porte son `id` et s'affiche dans la bulle
 avec un point de couleur :
 
 | Point | État | Qui le pose | Quand |
 |---|---|---|---|
 | noir | `file` | le serveur | commentaire reçu, pas commencé |
-| orange | `cours` | l'agent | il prend la tâche ; ou l'utilisateur vient de la refuser |
+| orange | `cours` | l'agent | il prend la tâche ; ou l'utilisateur vient de la refuser, ou de donner un avis sur une tâche approuvée |
 | rouge | `question` | l'agent | il ne peut pas avancer sans une réponse (« La question », plus bas) |
 | jaune | `attente` | l'agent | fini, vérifié, page rechargée : à approuver |
 | vert | `approuve` | l'utilisateur | bouton « Approuvé » |
@@ -107,6 +107,13 @@ avec un point de couleur :
    le champ `commentaire` de la ligne donne la raison, s'il y en a une. Reprendre le travail à partir
    d'elle. Sans raison, ou si le but n'est pas compris, poser la question (point rouge) au lieu de proposer
    une seconde version au hasard.
+   `avis` : hors de l'attente d'approbation, chaque tâche de la liste porte un bouton « Avis ».
+   L'utilisateur y dit ce qui ne va pas, et peut viser un élément de la page où il se trouve, qui
+   n'est pas forcément celle de la demande : lire `page` et `element` de la ligne. Un avis sur une
+   tâche approuvée la rend à l'agent (orange). Sur une tâche en file ou en cours, il ne change pas son
+   état : c'est une précision à intégrer au travail. L'avis vaut la réponse à une question (point
+   rouge) quand il y répond. Dans tous les cas, l'utilisateur n'a pas à revenir dans le chat pour dire
+   qu'une correction ne lui convient pas.
 8. Une ligne dans le chat par tâche traitée : ce qui a changé, ce qui n'est pas vérifié.
 
 Un accord donné dans le chat (« c'est bon pour le bouton ») vaut le bouton : `wyciwyg tache 3 approuve`.
@@ -168,7 +175,8 @@ Mêmes échanges, dans une route de l'application, avec ses droits et sa protect
 | Appel | Réponse |
 |---|---|
 | `POST` JSON `{commentaire, page, element, texte, fenetre}` | `{"ok": true, "id": <numéro>}`, ou `{"erreur": "…"}` avec un code 4xx (423 en pause) |
-| `POST` JSON `{decision: "approuve" ou "refuse", tache: <numéro>, commentaire}` | `{"ok": true}` ; 409 si la tâche n'est pas en `attente`, 400 si elle est inconnue |
+| `POST` JSON `{decision: "approuve" ou "refuse", tache: <numéro>, commentaire, page, element, texte, fenetre}` | `{"ok": true}` ; 409 si la tâche n'est pas en `attente`, 400 si elle est inconnue |
+| `POST` JSON `{decision: "avis", tache: <numéro>, commentaire, page, element, texte, fenetre}` | `{"ok": true}` quel que soit l'état de la tâche ; 422 si le commentaire est vide, 400 si la tâche est inconnue |
 | `GET` | `{"signal": <date du fichier « recharger », nombre entier, 0 s'il n'existe pas>, "ferme": <raison ou null>, "taches": [{id, etat, titre}]}` |
 
 La route refuse hors développement, contrôle le compte et le jeton, coupe les champs (3000, 500, 500,
@@ -176,8 +184,10 @@ La route refuse hors développement, contrôle le compte et le jeton, coupe les 
 
 - un commentaire ajoute à `retours.jsonl` une ligne JSON qui porte un `id` entier, plus grand que tous
   ceux du fichier ; il est refusé (423) tant que le fichier `ferme` existe ;
-- une décision ajoute `{"tache", "etat"}` à `etats.jsonl` (`approuve`, ou `cours` pour un refus) et
-  `{"decision", "tache", "titre", "commentaire"}` à `retours.jsonl`, ce qui réveille l'agent ;
+- une décision ajoute `{"tache", "etat"}` à `etats.jsonl` (`approuve`, ou `cours` pour un refus ; pour
+  un avis, `cours` si la tâche était en `attente` ou `approuve`, sinon rien) et
+  `{"decision", "tache", "titre", "commentaire", "page", "element", "texte", "fenetre"}` à
+  `retours.jsonl`, ce qui réveille l'agent ; elle passe aussi quand la bulle est en pause ;
 - `ferme` et `taches` du `GET` sont ce qu'affiche `wyciwyg taches --json --dossier <dossier>`.
 
 Une route qui ne rend que `signal` et `{"ok": true}` marche encore : la bulle n'affiche alors ni liste

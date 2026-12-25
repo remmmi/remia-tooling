@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 CHAMPS = {"commentaire": 3000, "page": 500, "element": 500, "texte": 200, "fenetre": 20}
 CORPS_MAX = 65536
 BULLE = Path(__file__).resolve().parent / "bulle.js"
@@ -136,18 +136,28 @@ def servir(dossier, port, origines):
             self.repondre(404, {"erreur": "Adresse inconnue."})
 
         def decider(self, corps, le):
-            """Approuvé ou Refusé, sur une tâche qui attend l'approbation. Un refus rend la tâche à l'agent."""
-            suite = {"approuve": "approuve", "refuse": "cours"}.get(corps.get("decision"))
-            raison = corps.get("commentaire")
+            """Approuvé ou Refusé sur une tâche qui attend l'approbation ; Avis sur toute autre tâche, à tout moment.
+            Un refus rend la tâche à l'agent. Un avis aussi quand elle était approuvée ; sinon il ne change pas son état."""
+            decision = corps.get("decision")
+            ligne = {"le": le, "decision": decision}
+            for cle, longueur in CHAMPS.items():
+                valeur = corps.get(cle)
+                ligne[cle] = valeur.strip()[:longueur] if isinstance(valeur, str) else ""
             with verrou:
                 tache = next((t for t in taches(dossier) if t["id"] == corps.get("tache")), None)
-                if not suite or not tache:
+                if decision not in ("approuve", "refuse", "avis") or not tache:
                     return self.repondre(400, {"erreur": "Décision ou tâche inconnue."})
-                if tache["etat"] != "attente":
+                if decision == "avis":
+                    if not ligne["commentaire"]:
+                        return self.repondre(422, {"erreur": "Avis vide."})
+                    suite = "cours" if tache["etat"] in ("attente", "approuve") else None
+                elif tache["etat"] != "attente":
                     return self.repondre(409, {"erreur": "Cette tâche n'attend pas d'approbation."})
-                ajouter(etats, {"le": le, "tache": tache["id"], "etat": suite})
-                ajouter(journal, {"le": le, "decision": corps["decision"], "tache": tache["id"], "titre": tache["titre"],
-                                  "commentaire": raison.strip()[:CHAMPS["commentaire"]] if isinstance(raison, str) else ""})
+                else:
+                    suite = {"approuve": "approuve", "refuse": "cours"}[decision]
+                if suite:
+                    ajouter(etats, {"le": le, "tache": tache["id"], "etat": suite})
+                ajouter(journal, {**ligne, "tache": tache["id"], "titre": tache["titre"]})
             self.repondre(200, {"ok": True})
 
         def do_POST(self):
