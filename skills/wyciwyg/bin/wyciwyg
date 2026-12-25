@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 CHAMPS = {"commentaire": 3000, "page": 500, "element": 500, "texte": 200, "fenetre": 20}
 CORPS_MAX = 65536
 BULLE = Path(__file__).resolve().parent / "bulle.js"
@@ -32,7 +32,7 @@ BULLE = Path(__file__).resolve().parent / "bulle.js"
 # attente : fini et vérifié, à approuver dans la bulle ; approuve : approuvé.
 ETATS = ("file", "cours", "question", "attente", "approuve")
 MOTS_MAX, TITRE_MAX, APPROUVEES_MONTREES = 5, 60, 3
-PAUSE = "l'agent finit une tâche longue"
+PAUSE = "trop de demandes en attente"
 
 
 def dossier_du_projet(projet):

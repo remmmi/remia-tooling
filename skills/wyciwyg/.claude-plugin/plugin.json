@@ -1,6 +1,6 @@
 {
   "name": "wyciwyg",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Skill wyciwyg (What You Comment Is What You Get) : une bulle sur l'écran d'un site en développement ; on vise un élément, on écrit, l'agent reçoit le commentaire en direct, modifie le code, vérifie, puis recharge la page ; la bulle liste les tâches, chacune s'approuve ou se refuse.",
   "author": { "name": "remmmi" },
   "dependencies": ["remia"]

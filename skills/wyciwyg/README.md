@@ -20,8 +20,8 @@ bulle.js dans la page ── POST ──> wyciwyg servir ──> retours.jsonl �
 | jaune | finie, à approuver : boutons « Approuvé » et « Refusé » |
 | vert | approuvée |
 
-Quand une tâche est longue ou que la file s'allonge, l'agent met la bulle en pause (`wyciwyg fermer`) et
-la rouvre une fois la file redevenue courte.
+Les demandes s'empilent pendant que l'agent travaille. Quand une dizaine attendent, il met la bulle en
+pause (`wyciwyg fermer`) et la rouvre dès qu'il en reste cinq ou moins.
 
 Indépendant de la technologie du site : une balise `<script>` et deux appels HTTP. Indépendant de la
 machine : Python 3.8 et sa bibliothèque standard, un navigateur récent (Popover API : Chrome 114,
@@ -74,6 +74,7 @@ Le plugin ne pose rien sur la machine en dehors du dossier des commentaires.
 
 | Version | Changements |
 |---|---|
+| 1.1.1 | La pause ne se déclenche plus sur une tâche longue : la bulle reste ouverte jusqu'à une dizaine de tâches en attente, et se rouvre à cinq. |
 | 1.1.0 | File des tâches dans la bulle : point noir (en file), orange (prise), rouge (question dans le chat), jaune (à approuver), vert (approuvée) ; boutons « Approuvé » et « Refusé », un refus rend la tâche à l'agent avec sa raison ; pause de la bulle (`fermer`, `ouvrir`) ; commandes `tache` et `taches` ; chaque commentaire porte un `id`. Une route d'application écrite pour la 1.0.0 marche encore, sans liste ni pause. |
 | 1.0.0 | Première version : bulle, serveur local, écoute, rechargement qui respecte une saisie en cours, contrat pour une route de l'application. |
 

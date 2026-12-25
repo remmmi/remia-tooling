@@ -8,7 +8,7 @@ description: >
   commenter directement sur l'écran », « mets une bulle de commentaire », « lis mes commentaires en
   direct », « je te montre sur la page », « comment-to-code », et pour arrêter ou retirer la bulle.
   Pas pour recueillir l'avis de visiteurs, ni sur un site en ligne.
-version: 1.1.0
+version: 1.1.1
 ---
 
 # WYCIWYG : l'écran se commente, l'agent code
@@ -133,18 +133,21 @@ seul : ni un collègue à sa place, ni deux agents pour la même tâche. Une foi
 
 ### La pause
 
-Une tâche faisable qui demandera plus de cinq minutes, ou une file qui s'allonge plus vite
-qu'elle ne se vide : fermer la bulle le temps de rattraper, avec la raison en quelques mots.
+Une tâche longue ne ferme pas la bulle. L'utilisateur continue d'y déposer ses demandes pendant que
+l'agent travaille : elles attendent en file, point noir, et l'agent les prend dans l'ordre.
+
+La bulle se ferme quand une dizaine de tâches attendent (en file ou en cours), avec la raison en
+quelques mots. Elle se rouvre dès qu'il en reste cinq ou moins.
 
 ```bash
-wyciwyg fermer "refonte du panier en cours"
-wyciwyg ouvrir            # dès que la file est redevenue courte : deux tâches au plus en file ou en cours
+wyciwyg taches                              # compter ce qui attend
+wyciwyg fermer "dix demandes en attente"
+wyciwyg ouvrir
 ```
 
 En pause, la bulle est grisée, un clic affiche la raison, et un commentaire envoyé depuis une page
 restée ouverte est refusé sans être perdu (le texte reste dans le panneau). Les boutons « Approuvé »
-et « Refusé » marchent toujours : ils vident la file. Ne pas laisser la bulle fermée après la tâche
-longue, et la rouvrir avant de rendre la main.
+et « Refusé » marchent toujours : ils vident la file. Rouvrir la bulle avant de rendre la main.
 
 ## 3. Ce qu'un commentaire autorise
 
