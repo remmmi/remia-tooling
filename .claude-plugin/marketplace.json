@@ -45,7 +45,7 @@
     {
       "name": "wyciwyg",
       "source": "./skills/wyciwyg",
-      "description": "Skill wyciwyg et commande wyciwyg (What You Comment Is What You Get) : une bulle sur un site en développement ; on vise un élément, on écrit, l'agent le reçoit en direct, modifie le code, vérifie, puis la page se recharge."
+      "description": "Skill wyciwyg et commande wyciwyg (What You Comment Is What You Get) : une bulle sur un site en développement ; on vise un élément, on écrit, l'agent le reçoit en direct, modifie le code, vérifie, puis la page se recharge ; la bulle liste les tâches, chacune s'approuve ou se refuse."
     },
     {
       "name": "herdr-vues",

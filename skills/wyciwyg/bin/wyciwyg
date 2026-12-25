@@ -2,7 +2,11 @@
 """WYCIWYG : commentaires laissés sur l'écran d'un site en développement, lus en direct par un agent.
 
   wyciwyg servir --origine http://localhost:3000   sert la bulle et reçoit les commentaires (127.0.0.1 seulement)
-  wyciwyg attendre                                 attend un commentaire nouveau, l'affiche (une ligne JSON), se termine
+  wyciwyg attendre                                 attend un commentaire ou une décision, l'affiche (une ligne JSON), se termine
+  wyciwyg tache 3 cours "Bouton panier agrandi"    état d'une tâche (file, cours, question, attente, approuve), titre de 5 mots au plus
+  wyciwyg taches                                   liste des tâches et état de la bulle (--json : ce que la bulle reçoit)
+  wyciwyg fermer "refonte du panier"               met la bulle en pause : plus de nouveau commentaire
+  wyciwyg ouvrir                                   la rouvre
   wyciwyg recharger                                demande aux pages ouvertes de se recharger
   wyciwyg dossier                                  affiche le dossier des commentaires de ce projet
 
@@ -20,10 +24,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CHAMPS = {"commentaire": 3000, "page": 500, "element": 500, "texte": 200, "fenetre": 20}
 CORPS_MAX = 65536
 BULLE = Path(__file__).resolve().parent / "bulle.js"
+# file : reçu, pas commencé ; cours : l'agent y travaille ; question : l'agent attend une réponse dans le chat ;
+# attente : fini et vérifié, à approuver dans la bulle ; approuve : approuvé.
+ETATS = ("file", "cours", "question", "attente", "approuve")
+MOTS_MAX, TITRE_MAX, APPROUVEES_MONTREES = 5, 60, 3
+PAUSE = "l'agent finit une tâche longue"
 
 
 def dossier_du_projet(projet):
@@ -33,9 +42,67 @@ def dossier_du_projet(projet):
     return base / "wyciwyg" / f"{chemin.name}-{hashlib.sha256(str(chemin).encode()).hexdigest()[:8]}"
 
 
+def lignes(fichier):
+    """Objets d'un fichier d'une ligne JSON chacune ; une ligne illisible ou en cours d'écriture est sautée."""
+    objets = []
+    if fichier.exists():
+        for ligne in fichier.read_text("utf-8", "replace").splitlines():
+            try:
+                objet = json.loads(ligne)
+            except ValueError:
+                continue
+            if isinstance(objet, dict):
+                objets.append(objet)
+    return objets
+
+
+def ajouter(fichier, objet):
+    """On ne fait qu'ajouter des lignes : le serveur et les commandes de l'agent écrivent sans se marcher dessus."""
+    # errors="replace" : un demi-caractère Unicode envoyé seul ne doit pas perdre le commentaire.
+    with fichier.open("ab") as f:
+        f.write((json.dumps(objet, ensure_ascii=False) + "\n").encode("utf-8", "replace"))
+
+
+def titre_court(texte):
+    return " ".join(texte.split()[:MOTS_MAX])[:TITRE_MAX]
+
+
+def taches(dossier):
+    """Une tâche par commentaire numéroté. Son état et son titre sont les derniers écrits dans etats.jsonl."""
+    liste = {r["id"]: {"id": r["id"], "etat": "file", "titre": titre_court(str(r.get("commentaire", "")))}
+             for r in lignes(dossier / "retours.jsonl") if isinstance(r.get("id"), int) and "decision" not in r}
+    for e in lignes(dossier / "etats.jsonl"):
+        tache = liste.get(e.get("tache"))
+        if tache and e.get("etat") in ETATS:
+            tache["etat"] = e["etat"]
+            if e.get("titre"):
+                tache["titre"] = titre_court(str(e["titre"]))
+    return list(liste.values())
+
+
+def numero_suivant(dossier):
+    """Jamais un numéro déjà porté par un état : un journal vidé ne fait pas hériter une tâche neuve d'un vieil état."""
+    connus = [r.get("id") for r in lignes(dossier / "retours.jsonl")] + [e.get("tache") for e in lignes(dossier / "etats.jsonl")]
+    return max([n for n in connus if isinstance(n, int)], default=0) + 1
+
+
+def pause(dossier):
+    """Raison de la pause, ou None quand la bulle est ouverte."""
+    fichier = dossier / "ferme"
+    return (fichier.read_text("utf-8", "replace").strip()[:200] or PAUSE) if fichier.exists() else None
+
+
+def etat_de_la_bulle(dossier):
+    """Ce que la bulle affiche : la pause, les tâches non approuvées et les dernières approuvées."""
+    toutes = taches(dossier)
+    approuvees = [t["id"] for t in toutes if t["etat"] == "approuve"]
+    cachees = set(approuvees[:-APPROUVEES_MONTREES]) if len(approuvees) > APPROUVEES_MONTREES else set()
+    return {"ferme": pause(dossier), "taches": [t for t in toutes if t["id"] not in cachees]}
+
+
 def servir(dossier, port, origines):
     dossier.mkdir(parents=True, exist_ok=True, mode=0o700)
-    journal, signal = dossier / "retours.jsonl", dossier / "recharger"
+    journal, etats, signal = dossier / "retours.jsonl", dossier / "etats.jsonl", dossier / "recharger"
     journal.touch(mode=0o600)
     verrou = threading.Lock()
 
@@ -65,8 +132,23 @@ def servir(dossier, port, origines):
             if self.fin() == "bulle.js":
                 return self.repondre(200, BULLE.read_bytes(), "text/javascript")
             if self.fin() == "retours":
-                return self.repondre(200, {"signal": signal.stat().st_mtime_ns // 1_000_000 if signal.exists() else 0})
+                return self.repondre(200, {"signal": signal.stat().st_mtime_ns // 1_000_000 if signal.exists() else 0, **etat_de_la_bulle(dossier)})
             self.repondre(404, {"erreur": "Adresse inconnue."})
+
+        def decider(self, corps, le):
+            """Approuvé ou Refusé, sur une tâche qui attend l'approbation. Un refus rend la tâche à l'agent."""
+            suite = {"approuve": "approuve", "refuse": "cours"}.get(corps.get("decision"))
+            raison = corps.get("commentaire")
+            with verrou:
+                tache = next((t for t in taches(dossier) if t["id"] == corps.get("tache")), None)
+                if not suite or not tache:
+                    return self.repondre(400, {"erreur": "Décision ou tâche inconnue."})
+                if tache["etat"] != "attente":
+                    return self.repondre(409, {"erreur": "Cette tâche n'attend pas d'approbation."})
+                ajouter(etats, {"le": le, "tache": tache["id"], "etat": suite})
+                ajouter(journal, {"le": le, "decision": corps["decision"], "tache": tache["id"], "titre": tache["titre"],
+                                  "commentaire": raison.strip()[:CHAMPS["commentaire"]] if isinstance(raison, str) else ""})
+            self.repondre(200, {"ok": True})
 
         def do_POST(self):
             # Sans ce contrôle, n'importe quel site ouvert dans le navigateur pourrait écrire à l'agent.
@@ -89,17 +171,23 @@ def servir(dossier, port, origines):
                 corps = None
             if not isinstance(corps, dict):
                 return self.repondre(400, {"erreur": "JSON attendu."})
-            retour = {"le": datetime.now().astimezone().isoformat(timespec="seconds")}
+            le = datetime.now().astimezone().isoformat(timespec="seconds")
+            if "decision" in corps:
+                return self.decider(corps, le)
+            # En pause, une décision passe encore : elle vide la file au lieu de l'allonger.
+            raison = pause(dossier)
+            if raison:
+                return self.repondre(423, {"erreur": f"bulle en pause ({raison}). Votre texte reste ici."})
+            retour = {"id": 0, "le": le}
             for cle, longueur in CHAMPS.items():
                 valeur = corps.get(cle)
                 retour[cle] = valeur.strip()[:longueur] if isinstance(valeur, str) else ""
             if not retour["commentaire"]:
                 return self.repondre(422, {"erreur": "Commentaire vide."})
-            # errors="replace" : un demi-caractère Unicode envoyé seul ne doit pas perdre le commentaire.
-            ligne = (json.dumps(retour, ensure_ascii=False) + "\n").encode("utf-8", "replace")
-            with verrou, journal.open("ab") as f:
-                f.write(ligne)
-            self.repondre(200, {"ok": True})
+            with verrou:
+                retour["id"] = numero_suivant(dossier)
+                ajouter(journal, retour)
+            self.repondre(200, {"ok": True, "id": retour["id"]})
 
         def log_message(self, *_):
             pass
@@ -119,8 +207,6 @@ def servir(dossier, port, origines):
 def attendre(dossier):
     """Rien n'est perdu entre deux lancements : la position lue est gardée dans le dossier."""
     journal, marque = dossier / "retours.jsonl", dossier / "lu"
-    if not dossier.is_dir():
-        sys.exit(f"Dossier absent : {dossier}\nLancer « wyciwyg servir » d'abord, depuis le même projet (ou --projet / --dossier).")
     lu = int(marque.read_text()) if marque.exists() else 0
     while True:
         taille = journal.stat().st_size if journal.exists() else 0
@@ -139,11 +225,21 @@ def attendre(dossier):
         time.sleep(0.5)
 
 
+def noter(dossier, numero, etat, titre):
+    """État d'une tâche, posé par l'agent. Le titre se lit d'un coup d'œil dans la bulle : cinq mots au plus."""
+    if numero not in [t["id"] for t in taches(dossier)]:
+        sys.exit(f"Tâche {numero} inconnue. Voir « wyciwyg taches ».")
+    if titre is not None and not 1 <= len(titre.split()) <= MOTS_MAX:
+        sys.exit(f"Titre de 1 à {MOTS_MAX} mots : « {titre} » en compte {len(titre.split())}.")
+    ajouter(dossier / "etats.jsonl", {"le": datetime.now().astimezone().isoformat(timespec="seconds"), "tache": numero, "etat": etat,
+                                      **({"titre": titre_court(titre)} if titre else {})})
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--version", action="version", version=VERSION)
     sous = p.add_subparsers(dest="geste", required=True)
-    for nom in ("servir", "attendre", "recharger", "dossier"):
+    for nom in ("servir", "attendre", "tache", "taches", "fermer", "ouvrir", "recharger", "dossier"):
         s = sous.add_parser(nom)
         s.add_argument("--projet", default=".", help="racine du projet (défaut : dossier courant)")
         s.add_argument("--dossier", type=Path, help="dossier des commentaires, si l'application les écrit elle-même")
@@ -151,21 +247,41 @@ def main():
             s.add_argument("--port", type=int, default=4747)
             s.add_argument("--origine", action="append", required=True,
                            help="adresse du site en développement, schéma et port compris ; répétable")
+        elif nom == "tache":
+            s.add_argument("numero", type=int, help="le champ « id » du commentaire")
+            s.add_argument("etat", choices=ETATS)
+            s.add_argument("titre", nargs="?", help=f"{MOTS_MAX} mots au plus ; sans titre, celui d'avant reste")
+        elif nom == "taches":
+            s.add_argument("--json", action="store_true", help="ce que la bulle reçoit : pause et tâches affichées")
+        elif nom == "fermer":
+            s.add_argument("raison", nargs="?", default="", help="dite dans la bulle pendant la pause")
     a = p.parse_args()
     dossier = a.dossier or dossier_du_projet(a.projet)
     if a.geste == "servir":
-        servir(dossier, a.port, {o.rstrip("/") for o in a.origine})
-    elif a.geste == "attendre":
+        return servir(dossier, a.port, {o.rstrip("/") for o in a.origine})
+    if a.geste == "dossier":
+        return print(dossier)
+    if not dossier.is_dir():
+        sys.exit(f"Dossier absent : {dossier}\nLancer « wyciwyg servir » d'abord, depuis le même projet (ou --projet / --dossier).")
+    if a.geste == "attendre":
         try:
             attendre(dossier)
         except KeyboardInterrupt:
             sys.exit(130)
-    elif a.geste == "recharger":
-        if not dossier.is_dir():
-            sys.exit(f"Dossier absent : {dossier}")
-        (dossier / "recharger").touch()
+    elif a.geste == "tache":
+        noter(dossier, a.numero, a.etat, a.titre)
+    elif a.geste == "taches":
+        if a.json:
+            return print(json.dumps(etat_de_la_bulle(dossier), ensure_ascii=False))
+        print(f"Bulle en pause : {pause(dossier)}" if pause(dossier) else "Bulle ouverte")
+        for t in taches(dossier):
+            print(f"{t['id']:>4}  {t['etat']:<9} {t['titre']}")
+    elif a.geste == "fermer":
+        (dossier / "ferme").write_text(a.raison, "utf-8")
+    elif a.geste == "ouvrir":
+        (dossier / "ferme").unlink(missing_ok=True)
     else:
-        print(dossier)
+        (dossier / "recharger").touch()
 
 
 if __name__ == "__main__":

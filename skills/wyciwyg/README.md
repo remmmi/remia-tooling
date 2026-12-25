@@ -2,13 +2,26 @@
 
 *What You Comment Is What You Get*, prononcé « ouissi wig ». Une bulle sur un site en développement :
 on vise un élément, on écrit, l'agent reçoit la phrase avec la page, l'élément, son texte et la taille
-de la fenêtre. Il modifie le code, vérifie, puis la page se recharge toute seule.
+de la fenêtre. Il modifie le code, vérifie, puis la page se recharge toute seule. La bulle liste les
+tâches avec un point de couleur, et chacune s'approuve ou se refuse d'un bouton.
 
 ```
 bulle.js dans la page ── POST ──> wyciwyg servir ──> retours.jsonl ──> wyciwyg attendre ──> l'agent
         ▲                                                                                    │
         └────────── la page demande toutes les 3 s ── fichier « recharger » <── wyciwyg recharger
+                    et reçoit la file des tâches ──── etats.jsonl, « ferme » <── wyciwyg tache, fermer, ouvrir
 ```
+
+| Point | La tâche est |
+|---|---|
+| noir | en file |
+| orange | prise par l'agent, ou refusée et reprise |
+| rouge | bloquée : l'agent attend une réponse dans le chat |
+| jaune | finie, à approuver : boutons « Approuvé » et « Refusé » |
+| vert | approuvée |
+
+Quand une tâche est longue ou que la file s'allonge, l'agent met la bulle en pause (`wyciwyg fermer`) et
+la rouvre une fois la file redevenue courte.
 
 Indépendant de la technologie du site : une balise `<script>` et deux appels HTTP. Indépendant de la
 machine : Python 3.8 et sa bibliothèque standard, un navigateur récent (Popover API : Chrome 114,
@@ -28,7 +41,7 @@ Plugin `wyciwyg` de la marketplace `remia-tooling` : `/plugin` dans Claude Code,
   d'accès quand le site relaie `/_wyciwyg/` vers lui.
 - Aucun secret à créer ni à garder. Les paramètres d'adresse qui ressemblent à un jeton sont masqués
   avant l'envoi, le contenu des champs de saisie n'est pas lu.
-- Les commentaires sont rangés hors du projet, dans `~/.local/state/wyciwyg/<projet>-<empreinte>/`
+- Les commentaires et l'état des tâches sont rangés hors du projet, dans `~/.local/state/wyciwyg/<projet>-<empreinte>/`
   (`XDG_STATE_HOME` respecté).
 
 ## Limites
@@ -47,10 +60,10 @@ Plugin `wyciwyg` de la marketplace `remia-tooling` : `/plugin` dans Claude Code,
 | Fichier | Rôle |
 |---|---|
 | `.claude-plugin/plugin.json` | le plugin (nom, version) |
-| `SKILL.md` | poser la bulle, la boucle, ce qu'un commentaire autorise, le contrat HTTP, les pannes |
-| `bin/wyciwyg` | `servir`, `attendre`, `recharger`, `dossier` |
-| `bin/bulle.js` | la bulle, sans dépendance, isolée des styles de la page |
-| `selftest.sh` | autotest du serveur, de l'écoute et du signal, dans un dossier jetable |
+| `SKILL.md` | poser la bulle, la boucle, la file et la pause, ce qu'un commentaire autorise, le contrat HTTP, les pannes |
+| `bin/wyciwyg` | `servir`, `attendre`, `tache`, `taches`, `fermer`, `ouvrir`, `recharger`, `dossier` |
+| `bin/bulle.js` | la bulle et la liste des tâches, sans dépendance, isolées des styles de la page |
+| `selftest.sh` | autotest du serveur, de l'écoute, de la file, des décisions, de la pause et du signal, dans un dossier jetable |
 
 Le plugin ne pose rien sur la machine en dehors du dossier des commentaires.
 
@@ -61,6 +74,7 @@ Le plugin ne pose rien sur la machine en dehors du dossier des commentaires.
 
 | Version | Changements |
 |---|---|
+| 1.1.0 | File des tâches dans la bulle : point noir (en file), orange (prise), rouge (question dans le chat), jaune (à approuver), vert (approuvée) ; boutons « Approuvé » et « Refusé », un refus rend la tâche à l'agent avec sa raison ; pause de la bulle (`fermer`, `ouvrir`) ; commandes `tache` et `taches` ; chaque commentaire porte un `id`. Une route d'application écrite pour la 1.0.0 marche encore, sans liste ni pause. |
 | 1.0.0 | Première version : bulle, serveur local, écoute, rechargement qui respecte une saisie en cours, contrat pour une route de l'application. |
 
 ## Tester

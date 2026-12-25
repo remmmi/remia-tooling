@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Autotest de wyciwyg : serveur, écoute et signal, dans un dossier et sur un port jetables.
+# Autotest de wyciwyg : serveur, écoute, signal, file des tâches et pause, dans un dossier et sur un port jetables.
 #   ./selftest.sh      code retour 0 = tout vert
 set -uo pipefail
 DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
@@ -53,6 +53,50 @@ with tempfile.TemporaryDirectory() as tmp:
         avant = json.loads(appel("/retours")[1])["signal"]
         subprocess.run(outil + ["recharger"] + dossier, check=True)
         vu("recharger fait monter le signal", avant == 0 < json.loads(appel("/retours")[1])["signal"])
+
+        # File des tâches : une par commentaire, noire tant que l'agent n'y a pas touché.
+        def geste(*mots):
+            return subprocess.run(outil + list(mots) + dossier, capture_output=True, text=True, timeout=10)
+        def vue():
+            return json.loads(appel("/retours")[1])
+        journal.write_text(""); pathlib.Path(tmp, "retours", "lu").unlink()
+        n1 = json.loads(appel("/retours", {"commentaire": "Le bouton du panier est trop petit sur téléphone"})[1])["id"]
+        n2 = json.loads(appel("/retours", {"commentaire": "Titre"})[1])["id"]
+        vu("chaque commentaire reçoit un numéro, rendu à la bulle et à l'agent", n2 == n1 + 1 and [l["id"] for l in attendre()] == [n1, n2])
+        vu("tâche en file, titre provisoire de cinq mots", vue()["taches"] == [{"id": n1, "etat": "file", "titre": "Le bouton du panier est"}, {"id": n2, "etat": "file", "titre": "Titre"}])
+        vu("titre de six mots refusé", geste("tache", str(n1), "cours", "un deux trois quatre cinq six").returncode == 1)
+        vu("tâche inconnue refusée", geste("tache", "999", "cours").returncode == 1)
+        geste("tache", str(n1), "cours", "Bouton panier agrandi")
+        vu("l'agent prend la tâche et la nomme", vue()["taches"][0] == {"id": n1, "etat": "cours", "titre": "Bouton panier agrandi"})
+        vu("décision refusée hors attente d'approbation", appel("/retours", {"decision": "approuve", "tache": n1})[0] == 409)
+        vu("décision inconnue refusée", appel("/retours", {"decision": "peut-être", "tache": n1})[0] == appel("/retours", {"decision": "refuse", "tache": "x"})[0] == 400)
+        geste("tache", str(n1), "attente")
+        vu("sans titre, celui d'avant reste", vue()["taches"][0] == {"id": n1, "etat": "attente", "titre": "Bouton panier agrandi"})
+        appel("/retours", {"decision": "refuse", "tache": n1, "commentaire": " encore trop petit "})
+        lus = attendre()
+        vu("refus : la tâche revient à l'agent, avec la raison", vue()["taches"][0]["etat"] == "cours" and len(lus) == 1 and "id" not in lus[0]
+           and (lus[0]["decision"], lus[0]["tache"], lus[0]["titre"], lus[0]["commentaire"]) == ("refuse", n1, "Bouton panier agrandi", "encore trop petit"))
+        geste("tache", str(n1), "attente")
+        vu("approbation : verte, et l'agent en est prévenu", appel("/retours", {"decision": "approuve", "tache": n1})[0] == 200
+           and vue()["taches"][0]["etat"] == "approuve" and attendre()[0]["decision"] == "approuve")
+
+        # Pause : plus de nouveau commentaire, les décisions passent encore.
+        geste("tache", str(n2), "attente"); geste("fermer", "refonte du panier")
+        code, corps, _ = appel("/retours", {"commentaire": "un de plus"})
+        vu("bulle en pause : commentaire refusé, raison dite", code == 423 and "refonte du panier" in json.loads(corps)["erreur"] and vue()["ferme"] == "refonte du panier")
+        vu("en pause, une décision passe", appel("/retours", {"decision": "approuve", "tache": n2})[0] == 200)
+        geste("ouvrir")
+        n3 = json.loads(appel("/retours", {"commentaire": "après la pause"})[1])["id"]
+        vu("bulle rouverte", vue()["ferme"] is None and n3 == n2 + 1)
+        liste = geste("taches").stdout
+        vu("taches : la liste de l'agent", liste.startswith("Bulle ouverte") and "approuve" in liste and "après la pause" in liste
+           and json.loads(geste("taches", "--json").stdout) == {"ferme": None, "taches": vue()["taches"]})
+        for n in range(3):
+            n = json.loads(appel("/retours", {"commentaire": f"lot {n}"})[1])["id"]; geste("tache", str(n), "approuve")
+        vu("seules les trois dernières tâches approuvées restent affichées", [t["id"] for t in vue()["taches"] if t["etat"] == "approuve"] == [n - 2, n - 1, n]
+           and n1 not in [t["id"] for t in vue()["taches"]])
+        journal.write_text("")
+        vu("journal vidé : une tâche neuve n'hérite pas d'un vieil état", (json.loads(appel("/retours", {"commentaire": "neuf"})[1])["id"], vue()["taches"]) == (n + 1, [{"id": n + 1, "etat": "file", "titre": "neuf"}]))
     finally:
         serveur.terminate(); serveur.wait()
 
